@@ -16,12 +16,13 @@ const DashboardPage = lazy(() => import('./features/finance/pages/DashboardPage'
 const TransactionsPage = lazy(() => import('./features/finance/pages/TransactionsPage'))
 const RulesPage = lazy(() => import('./features/finance/pages/RulesPage'))
 const AskPage = lazy(() => import('./features/finance/pages/AskPage'))
+const SheetsPage = lazy(() => import('./features/finance/pages/SheetsPage'))
 const InstructionsPage = lazy(() => import('./features/finance/pages/InstructionsPage'))
 
 const areas = [
   { path: '/habits', label: 'Habits', icon: ListChecks, pages: [['', 'Today'], ['/manage', 'Manage'], ['/calendar', 'Calendar']] },
   { path: '/nutrition', label: 'Nutrition', icon: Utensils, pages: [['', 'Food log'], ['/data', 'Data'], ['/charts', 'Charts']] },
-  { path: '/finance', label: 'Finance', icon: ChartNoAxesCombined, pages: [['', 'Dashboard'], ['/ledger', 'Ledger'], ['/rules', 'Rules'], ['/ask', 'Ask'], ['/guide', 'Guide']] },
+  { path: '/finance', label: 'Finance', icon: ChartNoAxesCombined, pages: [['/ask', 'Ask'], ['', 'Dashboard'], ['/ledger', 'Ledger'], ['/rules', 'Rules'], ['/sheets', 'Sheets'], ['/guide', 'Guide']] },
 ]
 
 const legacyRoutes = {
@@ -141,6 +142,7 @@ export default function App() {
             <Route path="ledger" element={<TransactionsPage />} />
             <Route path="rules" element={<RulesPage />} />
             <Route path="ask" element={<AskPage />} />
+            <Route path="sheets" element={<SheetsPage />} />
             <Route path="guide" element={<InstructionsPage />} />
           </Route>
           <Route path="account" element={<AccountPage />} />

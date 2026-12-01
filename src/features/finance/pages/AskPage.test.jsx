@@ -58,8 +58,8 @@ describe('Ask page', () => {
     const alert = await screen.findByRole('alert')
     expect(screen.getByText('How much did I spend?')).toBeInTheDocument()
     expect(alert).toHaveTextContent('Sync the ledger first')
-    expect(alert.querySelector('a')).toHaveAttribute('href', '/account')
-    expect(alert.querySelector('a')).toHaveTextContent('Import your ledger in Account')
+    expect(alert.querySelector('a')).toHaveAttribute('href', '/finance/sheets')
+    expect(alert.querySelector('a')).toHaveTextContent('Import your ledger in Sheets')
   })
 
   it('brands Ask as a read-only agent and shows the sources checked for an answer', async () => {

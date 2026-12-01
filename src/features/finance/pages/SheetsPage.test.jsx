@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import FinanceConnectionSettings from './FinanceConnectionSettings.jsx'
+import SheetsPage from './SheetsPage.jsx'
 import { deleteFinanceConnection, getFinanceConnection, saveFinanceConnection } from '../services/financeConnection.js'
 import { ApiError } from '../services/request.js'
 import { getSyncStatus, syncNow } from '../services/finance.js'
@@ -15,9 +15,9 @@ vi.mock('../services/finance.js', () => ({ getSyncStatus: vi.fn(), syncNow: vi.f
 const WORKBOOK = 'synthetic-finance-workbook'
 const SETUP = { service_account_email: 'reader@synthetic-project.iam.gserviceaccount.com', service_account_ready: true, approved_workbook_id: WORKBOOK }
 const SYNC = { snapshot_id: 'synthetic-snapshot', row_count: 48, fetched_at: '2026-11-24T12:00:00Z', last_success_at: '2026-11-24T12:00:00Z', coverage: { first_month: '2026-06', last_month: '2026-11' } }
-function renderSettings() { return render(<MemoryRouter><FinanceConnectionSettings /></MemoryRouter>) }
+function renderSettings() { return render(<MemoryRouter><SheetsPage /></MemoryRouter>) }
 
-describe('Finance connection settings', () => {
+describe('Finance Sheets page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     auth.user = { accountId: 'account-one' }
@@ -69,7 +69,7 @@ describe('Finance connection settings', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Import complete: 48 transactions imported.')
     expect(saveFinanceConnection).toHaveBeenCalledTimes(1)
     expect(syncNow).toHaveBeenCalledTimes(2)
-    expect(screen.getByRole('link', { name: 'Import your rules →' })).toHaveAttribute('href', '/finance/rules')
+    expect(screen.getByRole('link', { name: 'Manage rules' })).toHaveAttribute('href', '/finance/rules')
   })
 
 })

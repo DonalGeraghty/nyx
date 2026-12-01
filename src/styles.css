@@ -834,7 +834,6 @@ button, input, textarea, select { font: inherit; }
 .account-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .account-integrations { display: grid; gap: 1rem; margin-block: 1.5rem; }
 .account-settings-panel { padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
-.account-integrations .feature-finance .app-panel { margin: 0; }
 @media (max-width: 37rem) {
   .workspace-header-main, .workspace-pages { width: calc(100% - 1rem); }
   .workspace-header-main { min-height: 3.8rem; }

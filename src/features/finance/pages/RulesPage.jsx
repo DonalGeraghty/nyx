@@ -5,7 +5,7 @@ import { downloadText } from '../lib/download.js'
 import './RulesPage.css'
 import {
   RULE_ACTIONS, RULE_FIELDS, RULE_OPERATORS, RULE_SCOPES, RULE_STATUSES, RULE_TYPES,
-  commitRulesImport, createFinanceRule, deleteFinanceRule, exportRulesCsv,
+  commitRulesImport, createFinanceRule, deleteAllFinanceRules, deleteFinanceRule, exportRulesCsv,
   exportRulesJson, listFinanceRules, listRuleHistory, previewRulesImport, restoreRuleVersion,
   updateFinanceRule,
 } from '../services/financeRules.js'
@@ -47,8 +47,7 @@ export default function RulesPage() {
   const [ruleSetVersion, setRuleSetVersion] = useState(0)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [errorCode, setErrorCode] = useState('')
+  const [error, setError] = useState(null)
   const [notice, setNotice] = useState('')
   const [search, setSearch] = useTabState('rules.search', '')
   const [statusFilter, setStatusFilter] = useTabState('rules.statusFilter', '')
@@ -71,20 +70,18 @@ export default function RulesPage() {
     const controller = new AbortController()
     abort.current = controller
     setLoading(true)
-    setError('')
-    setErrorCode('')
+    setError(null)
     try {
       const data = await listFinanceRules({ includeDeleted: true, signal: controller.signal })
       if (controller.signal.aborted) return
       setRules(data.rules || [])
       setRuleSetVersion(data.rule_set_version || 0)
     } catch (requestError) {
-      if (requestError.name !== 'AbortError') {
-        setError(requestError.message || 'Could not load finance rules')
-        setErrorCode(requestError.code || '')
+      if (!controller.signal.aborted && requestError.name !== 'AbortError') {
+        setError({ message: requestError.message || 'Could not load finance rules', code: requestError.code })
       }
     } finally {
-      if (abort.current === controller) setLoading(false)
+      if (!controller.signal.aborted) setLoading(false)
     }
   }, [])
 
@@ -97,7 +94,11 @@ export default function RulesPage() {
     }
   }, [editing])
 
-  const visible = useMemo(() => rules.filter((rule) => {
+  const liveRuleCount = rules.filter((rule) => rule.status !== 'deleted').length
+  const listedRules = useMemo(() => rules.filter((rule) =>
+    statusFilter === 'deleted' ? rule.status === 'deleted' : rule.status !== 'deleted'
+  ), [rules, statusFilter])
+  const visible = useMemo(() => listedRules.filter((rule) => {
     if (statusFilter && rule.status !== statusFilter) return false
     if (scopeFilter && rule.scope !== scopeFilter) return false
     if (search) {
@@ -105,7 +106,7 @@ export default function RulesPage() {
       if (!haystack.includes(search.toLowerCase())) return false
     }
     return true
-  }), [rules, search, statusFilter, scopeFilter])
+  }), [listedRules, search, statusFilter, scopeFilter])
 
   const startCreate = () => { setEditing('new'); setEditingRevision(null); setForm(EMPTY_FORM); setFormError('') }
   const startEdit = (rule) => { setEditing(rule.rule_id); setEditingRevision(rule.revision); setForm(ruleToForm(rule)); setFormError('') }
@@ -115,7 +116,7 @@ export default function RulesPage() {
     event.preventDefault()
     setBusy(true)
     setFormError('')
-    setError('')
+    setError(null)
     try {
       const payload = { ...form, priority: Number(form.priority) }
       if (editing === 'new') {
@@ -134,42 +135,53 @@ export default function RulesPage() {
     }
   }
 
-  const removeRule = async (rule) => {
-    if (!window.confirm(`Delete rule ${rule.rule_id}? It stays in the version history.`)) return
+  const runRuleAction = async (action, fallback) => {
     setBusy(true)
-    setError('')
+    setError(null)
+    setNotice('')
     try {
+      await action()
+    } catch (requestError) {
+      if (requestError.code === 'rule_set_changed') await load()
+      setError({ message: requestError.message || fallback, code: requestError.code })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const removeRule = (rule) => {
+    if (!window.confirm(`Delete rule ${rule.rule_id}? It stays in the version history.`)) return
+    return runRuleAction(async () => {
       await deleteFinanceRule(rule.rule_id, rule.revision)
       setNotice(`Deleted rule ${rule.rule_id}.`)
       await load()
-    } catch (requestError) {
-      setError(requestError.message || 'Could not delete the rule')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not delete the rule')
   }
 
-  const toggleStatus = async (rule) => {
+  const removeAllRules = () => {
+    if (!window.confirm(`Delete all ${liveRuleCount} ${liveRuleCount === 1 ? 'rule' : 'rules'}? This includes rules hidden by filters. You can restore the previous version from History.`)) return
+    return runRuleAction(async () => {
+      const { deleted_count: count } = await deleteAllFinanceRules(ruleSetVersion)
+      setHistory(null)
+      setNotice(`Deleted ${count} ${count === 1 ? 'rule' : 'rules'}. You can restore the previous version from History.`)
+      await load()
+    }, 'Could not delete the rule set')
+  }
+
+  const toggleStatus = (rule) => {
     const status = rule.status === 'active' ? 'disabled' : 'active'
-    setBusy(true)
-    setError('')
-    try {
+    return runRuleAction(async () => {
       await updateFinanceRule(rule.rule_id, { revision: rule.revision, status })
       await load()
-    } catch (requestError) {
-      setError(requestError.message || 'Could not change the rule status')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not change the rule status')
   }
 
-  const onFile = async (event) => {
+  const onFile = (event) => {
     const file = event.target.files?.[0]
     if (!file) return
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
+    event.target.value = ''
+    setPreview(null)
+    return runRuleAction(async () => {
       const text = await new Promise((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => resolve(String(reader.result))
@@ -180,82 +192,48 @@ export default function RulesPage() {
       setImportName(file.name)
       const result = await previewRulesImport(text)
       setPreview(result)
-    } catch (requestError) {
-      setPreview(null)
-      setError(requestError.message || 'Could not preview the CSV')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not preview the CSV')
   }
 
-  const commitImport = async () => {
+  const commitImport = () => {
     if (!csvText) return
-    setBusy(true)
-    setError('')
-    try {
+    return runRuleAction(async () => {
       const result = await commitRulesImport(csvText)
       setNotice(`Imported rules into rule-set version ${result.rule_set_version}.`)
       setPreview(null)
       setCsvText('')
       setImportName('')
-      if (fileInput.current) fileInput.current.value = ''
       await load()
-    } catch (requestError) {
-      setError(requestError.message || 'Could not import the CSV')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not import the CSV')
   }
 
-  const refreshPreview = async () => {
-    setBusy(true)
-    setError('')
-    try { setPreview(await previewRulesImport(csvText)) }
-    catch (requestError) { setError(requestError.message || 'Could not preview the CSV') }
-    finally { setBusy(false) }
-  }
+  const refreshPreview = () => runRuleAction(async () => {
+    setPreview(await previewRulesImport(csvText))
+  }, 'Could not preview the CSV')
   const previewChanged = preview?.rule_set_version != null && preview.rule_set_version !== ruleSetVersion
 
-  const onExport = async (format) => {
-    setBusy(true)
-    setError('')
-    try {
+  const onExport = (format) => {
+    return runRuleAction(async () => {
       if (format === 'csv') downloadText('financial_rules.csv', await exportRulesCsv())
       else downloadText('financial_rules.json', JSON.stringify(await exportRulesJson(), null, 2), 'application/json')
-    } catch (requestError) {
-      setError(requestError.message || 'Could not export the rules')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not export the rules')
   }
 
-  const toggleHistory = async () => {
+  const toggleHistory = () => {
     if (history) { setHistory(null); return }
-    setBusy(true)
-    setError('')
-    try {
+    return runRuleAction(async () => {
       setHistory(await listRuleHistory())
-    } catch (requestError) {
-      setError(requestError.message || 'Could not load rule history')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not load rule history')
   }
 
-  const restore = async (version) => {
+  const restore = (version) => {
     if (!window.confirm(`Restore rule-set version ${version}? The current set becomes a new history entry.`)) return
-    setBusy(true)
-    setError('')
-    try {
+    return runRuleAction(async () => {
       await restoreRuleVersion(version)
       setNotice(`Restored rule-set version ${version}.`)
       setHistory(null)
       await load()
-    } catch (requestError) {
-      setError(requestError.message || 'Could not restore the version')
-    } finally {
-      setBusy(false)
-    }
+    }, 'Could not restore the version')
   }
 
   const setField = (key) => (value) => setForm((current) => ({ ...current, [key]: value }))
@@ -288,6 +266,7 @@ export default function RulesPage() {
             <button className="secondary-button" type="button" onClick={() => fileInput.current?.click()} disabled={busy}>Import CSV&hellip;</button>
             <input ref={fileInput} type="file" accept=".csv,text/csv" hidden onChange={onFile} aria-label="Import rules CSV file" />
             <button className="primary-button" type="button" onClick={startCreate} disabled={busy}>Add rule</button>
+            <button className="secondary-button rules-delete" type="button" onClick={removeAllRules} disabled={busy || loading || !liveRuleCount}>Delete all rules</button>
           </div>
         </header>
         <div className="rules-filters" role="search" aria-label="Filter rules">
@@ -301,8 +280,8 @@ export default function RulesPage() {
             {RULE_SCOPES.map((scope) => <option key={scope} value={scope}>{scope === 'janus' ? 'Janus · executable' : 'ChatGPT · reference'}</option>)}
           </select></label>
         </div>
-        {error && <p className="settings-message is-error" role="alert">{error}{errorCode === 'finance_not_connected' && <> <Link to="/account">Connect your workbook in Account.</Link></>}</p>}
-        {notice && <><p className="settings-message is-success" role="status">{notice} Active rules apply when you open the ledger or dashboard.</p><p className="rules-next-step"><Link to="/finance/ledger">Review ledger →</Link><Link to="/finance">View dashboard charts →</Link></p></>}
+        {error && <p className="settings-message is-error" role="alert">{error.message}{error.code === 'finance_not_connected' && <> <Link to="/finance/sheets">Connect your workbook in Sheets.</Link></>}</p>}
+        {notice && <><p className="settings-message is-success" role="status">{notice}</p><p className="rules-next-step"><Link to="/finance/ledger">Review ledger →</Link><Link to="/finance">View dashboard charts →</Link></p></>}
 
         {preview && (
           <div className="rules-import-summary" aria-label="CSV import preview">
@@ -342,14 +321,14 @@ export default function RulesPage() {
         {loading ? <p className="rules-loading" role="status">Loading rules&hellip;</p> : visible.length === 0 ? (
           <div className="rules-empty">
             <span className="rules-empty-icon" aria-hidden="true">≡</span>
-            <h3>{rules.length === 0 ? 'Give every transaction a little direction.' : 'No matching rules.'}</h3>
-            <p>{rules.length === 0 ? 'Add your first rule to classify transactions, assign categories or control what counts in your totals.' : 'Try another search or clear your filters to see the full rule set.'}</p>
-            {rules.length === 0 ? <div className="form-actions"><button className="primary-button" type="button" onClick={startCreate} disabled={busy}>Create your first rule</button><button className="secondary-button" type="button" onClick={() => fileInput.current?.click()} disabled={busy}>Choose a CSV</button></div> : <button className="secondary-button" type="button" onClick={() => { setSearch(''); setStatusFilter(''); setScopeFilter('') }}>Clear filters</button>}
+            <h3>{!liveRuleCount && statusFilter !== 'deleted' ? 'No rules in this set.' : 'No matching rules.'}</h3>
+            <p>{!liveRuleCount && statusFilter !== 'deleted' ? 'Add a rule or import a CSV to classify transactions, assign categories, or adjust totals.' : 'Try another search or clear your filters to see the full rule set.'}</p>
+            {!liveRuleCount && statusFilter !== 'deleted' ? <div className="form-actions"><button className="primary-button" type="button" onClick={startCreate} disabled={busy}>Add a rule</button><button className="secondary-button" type="button" onClick={() => fileInput.current?.click()} disabled={busy}>Choose a CSV</button></div> : <button className="secondary-button" type="button" onClick={() => { setSearch(''); setStatusFilter(''); setScopeFilter('') }}>Clear filters</button>}
             <span className="rules-empty-note">Your source ledger stays unchanged.</span>
           </div>
         ) : (
           <div className="rules-table-scroll" role="region" aria-label="Finance rules" tabIndex={0}><table className="rules-table rules-list">
-            <caption>{visible.length} of {rules.length} rules</caption>
+            <caption>{visible.length} of {listedRules.length} rules</caption>
             <thead><tr><th>Rule</th><th>When</th><th>Then</th><th>Priority</th><th>Status & actions</th></tr></thead>
             <tbody>
               {visible.map((rule) => (

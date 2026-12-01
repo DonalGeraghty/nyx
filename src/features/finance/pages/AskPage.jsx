@@ -33,9 +33,9 @@ export default function AskPage() {
         {error && (
           <p className="settings-message is-error" role="alert">
             {error}
-            {errorCode === 'sync_required' && <> <Link to="/account">Import your ledger in Account.</Link></>}
+            {errorCode === 'sync_required' && <> <Link to="/finance/sheets">Import your ledger in Sheets.</Link></>}
             {errorCode === 'provider_key_required' && <> <Link to="/account">Connect your AI provider in Account.</Link></>}
-            {(errorCode === 'finance_not_connected') && <> <Link to="/account">Connect your workbook in Account.</Link></>}
+            {errorCode === 'finance_not_connected' && <> <Link to="/finance/sheets">Connect your workbook in Sheets.</Link></>}
           </p>
         )}
         <form onSubmit={ask} className="chat-form">

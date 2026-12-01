@@ -46,7 +46,7 @@
 .feature-finance .rules-row-actions { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .65rem; }
 .feature-finance .rules-row-actions .secondary-button { min-height: 2rem; padding: .3rem .5rem; border-color: transparent; background: transparent; font-size: .68rem; }
 .feature-finance .rules-row-actions .secondary-button:hover { border-color: #494132; background: #201c13; }
-.feature-finance .rules-row-actions .rules-delete { color: #d69d96; }
+.feature-finance .secondary-button.rules-delete:not(:disabled) { color: #d69d96; }
 .feature-finance .rules-page button:disabled, .feature-finance .rules-editor button:disabled { cursor: not-allowed; opacity: .45; }
 .feature-finance .rules-review-reason { margin: .6rem 0 0; color: #e1bf7f; font-size: .72rem; }
 .feature-finance .rules-table .is-deleted .rules-name strong { color: #aaa398; text-decoration: line-through; }

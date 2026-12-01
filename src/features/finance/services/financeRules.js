@@ -31,6 +31,11 @@ export function deleteFinanceRule(ruleId, revision, signal) {
   return apiRequest(`/api/finance/rules/${encodeURIComponent(ruleId)}?revision=${revision}`, { method: 'DELETE', signal })
 }
 
+export function deleteAllFinanceRules(ruleSetVersion, signal) {
+  const query = new URLSearchParams({ rule_set_version: ruleSetVersion })
+  return apiRequest(`/api/finance/rules?${query}`, { method: 'DELETE', signal })
+}
+
 export function previewRulesImport(csv, signal) {
   return apiRequest('/api/finance/rules/import', { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ csv, mode: 'preview' }), signal })
 }
