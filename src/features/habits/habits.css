@@ -20,7 +20,7 @@
 .feature-habits .habit-tile h3 { font-size: .9rem; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
 .feature-habits .habit-tile-info > p { color: var(--muted); font-size: .7rem; }
 .feature-habits .habit-tile-actions { display: flex; align-items: center; justify-content: center; }
-.feature-habits .habit-mobile-menu, .feature-habits .habit-today-mobile-filters, .feature-habits .habit-hold-label-compact { display: none; }
+.feature-habits .habit-tile-actions svg, .feature-habits .habit-today-mobile-filters, .feature-habits .habit-hold-label-compact { display: none; }
 .feature-habits .habit-tile .text-button { font-size: .7rem; margin: 0 .3rem; }
 .feature-habits .habit-management-list { border-top: 1px solid var(--line); }
 .feature-habits .habit-management-row { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 1.5rem 0; border-bottom: 1px solid var(--line); }
@@ -82,11 +82,6 @@
 }
 .feature-habits .habit-day-status-button:hover { color: var(--text); text-decoration-style: solid; }
 .feature-habits .habit-day-status-button[aria-disabled='true'] { opacity: .55; cursor: wait; }
-.feature-habits .habit-day-note { margin: .35rem 0 0 1.9rem; color: var(--muted); font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-.feature-habits .habit-note { display: grid; gap: .6rem; margin: .75rem 0 0; text-align: left; }
-.feature-habits .habit-note textarea { font-size: .8rem; }
-.feature-habits .habit-note > span { font-size: .7rem; color: var(--soft); }
-.feature-habits .habit-note .text-button { justify-self: start; }
 .feature-habits .habit-stats { display: flex; gap: 2rem; flex-wrap: wrap; margin: 2rem 0; }
 .feature-habits .habit-stats div { display: grid; gap: .5rem; }
 .feature-habits .habit-stats span { color: var(--muted); font-size: .7rem; }
@@ -188,14 +183,9 @@
   .feature-habits .habit-today-page .habit-hold-button .hold-button__icon > svg { width: 18px; height: 18px; }
   .feature-habits .habit-today-page .habit-hold-label-full { display: none; }
   .feature-habits .habit-today-page .habit-hold-label-compact { display: inline; }
-  .feature-habits .habit-today-page .habit-tile-actions { display: none; }
-  .feature-habits .habit-today-page .habit-mobile-menu { display: block; grid-row: 1; grid-column: 3; position: relative; }
-  .feature-habits .habit-mobile-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; border-radius: .4rem; color: var(--soft); cursor: pointer; list-style: none; font-size: 1.3rem; }
-  .feature-habits .habit-mobile-menu > summary::-webkit-details-marker, .feature-habits .habit-today-mobile-filters > summary::-webkit-details-marker { display: none; }
-  .feature-habits .habit-mobile-menu > summary::marker { content: ''; }
-  .feature-habits .habit-mobile-menu[open] > summary { background: #1a1a1a; color: var(--text); }
-  .feature-habits .habit-mobile-menu-items { position: absolute; top: calc(100% + .3rem); right: 0; z-index: 10; display: grid; min-width: 10rem; padding: .3rem; border: 1px solid #353535; border-radius: .6rem; background: #151515; box-shadow: 0 .75rem 2rem #000; }
-  .feature-habits .habit-mobile-menu-items button { min-height: 44px; padding: .6rem .8rem; border: 0; border-radius: .35rem; background: transparent; color: var(--soft); text-align: left; font-size: .78rem; cursor: pointer; }
-  .feature-habits .habit-mobile-menu-items button:hover, .feature-habits .habit-mobile-menu-items button:focus-visible { color: var(--text); background: #242424; }
-  .feature-habits .habit-today-page .habit-tile > .habit-note { grid-column: 1 / -1; margin-top: .8rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+  .feature-habits .habit-today-mobile-filters > summary::-webkit-details-marker { display: none; }
+  .feature-habits .habit-today-page .habit-tile-actions { grid-row: 1; grid-column: 3; }
+  .feature-habits .habit-today-page .habit-tile-actions .text-button { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; }
+  .feature-habits .habit-today-page .habit-tile-actions span { display: none; }
+  .feature-habits .habit-today-page .habit-tile-actions svg { display: block; }
 }

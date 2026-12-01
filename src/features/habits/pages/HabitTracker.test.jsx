@@ -72,11 +72,10 @@ it('toggles past statuses and updates the completion shade while today stays rea
   await user.keyboard('{Enter}')
   expect(onWrite).toHaveBeenLastCalledWith(`/api/habits/walk/checkins/${yesterday}`, 'PUT', {
     completed: true,
-    note: 'After lunch',
   })
   const complete = detail().getByRole('button', { name: 'Complete: Walk. Mark missed' })
   expect(complete).toHaveFocus()
-  expect(detail().getByText('After lunch')).toBeVisible()
+  expect(detail().queryByText('After lunch')).not.toBeInTheDocument()
   const cell = screen.getByRole('button', { name: new RegExp(yesterday) })
   expect(cell).toHaveTextContent('2/2')
   expect(cell).toHaveStyle('--habit-day-completion: 100%')
@@ -84,18 +83,19 @@ it('toggles past statuses and updates the completion shade while today stays rea
   await user.click(complete)
   expect(onWrite).toHaveBeenLastCalledWith(`/api/habits/walk/checkins/${yesterday}`, 'PUT', {
     completed: false,
-    note: 'After lunch',
   })
   expect(cell).toHaveTextContent('1/2')
   expect(cell).toHaveStyle('--habit-day-completion: 50%')
 
   view.rerender(<Tracker page="today" onWrite={onWrite} />)
   expect(screen.getByRole('button', { name: 'Complete Walk', exact: true })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'View history for Walk' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: /note/i })).not.toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   screen.getByRole('button', { name: 'Undo Read', exact: true }).focus()
   await user.keyboard('{Enter}')
   expect(onWrite).toHaveBeenLastCalledWith(`/api/habits/read/checkins/${today}`, 'PUT', {
     completed: false,
-    note: 'Today’s note',
   })
   view.rerender(<Tracker onWrite={onWrite} />)
   expect(await screen.findByRole('button', { name: `${today}, Incomplete, 0 of 2 complete` })).toHaveStyle('--habit-day-completion: 0%')
