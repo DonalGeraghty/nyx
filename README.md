@@ -15,7 +15,6 @@ The browser application is backed by [Janus API](https://github.com/DonalGeraght
 - Monday-to-Sunday nutrition history grouped by local day
 - Seven-day period navigation and full-history CSV export
 - Seven-day calorie and protein charts
-- AI meal recommendations based on today's nutrition and personal targets
 
 ## Architecture
 
@@ -73,7 +72,7 @@ The API base URL is defined in [`src/config/api.js`](src/config/api.js) and defa
 | `npm run test:coverage` | Run Vitest with coverage |
 | `npm run icons` | Regenerate the favicon, Apple touch icon, and UI icons from `artwork/Nyx-icon-source.png` |
 
-Vitest and Testing Library cover nutrition utilities, AI settings and credential requests, provider selection, model-backed error handling, and recommendation behavior. The production build also verifies that development-only demo fixtures are absent and that public icon assets stay within their size budgets.
+Vitest and Testing Library cover nutrition utilities, AI settings and credential requests, provider selection, and model-backed error handling. The production build also verifies that development-only demo fixtures are absent and that public icon assets stay within their size budgets.
 
 ## Application routes
 
@@ -82,7 +81,6 @@ Vitest and Testing Library cover nutrition utilities, AI settings and credential
 | `/` | Meal analysis and reviewed logging |
 | `/data` | Week-paginated, day-grouped nutrition-entry management and full-history CSV export |
 | `/charts` | Seven-day calorie and protein trends |
-| `/recommendations` | Protein-focused meal planning for the rest of today |
 | `/account` | AI provider/model profile, provider API keys, account details, and account deletion |
 
 All application routes use the authenticated layout. Visitors without a valid session see the registration and sign-in screen.
@@ -95,14 +93,13 @@ Nyx uses these API groups:
 - `/api/user/ai-settings` for the selected provider/model and available provider metadata
 - `/api/user/ai-credentials/<provider>` for provider key status, replacement, and removal
 - `/api/nutrition/analyze` for structured meal estimates
-- `/api/nutrition/recommend` for structured rest-of-day meal recommendations
 - `/api/nutrition/entries` for nutrition-entry CRUD
 
 The Data page requests only its selected Monday-to-Sunday period. Local week boundaries are converted to timezone-aware UTC instants before being sent as the entry list's inclusive `start` and exclusive `end` parameters. CSV export uses a separate `all=true` request so the download contains the complete nutrition history without changing the selected weekly view.
 
 The JWT is stored in browser local storage under `dg_auth_token` and attached as an `Authorization: Bearer ...` header. Supplied OpenAI, Mistral AI, and Anthropic keys exist only in their individual component state while being submitted. Janus API authenticates and encrypts each key without generating model output; Nyx can retrieve only safe status metadata such as whether a key is configured and its last four characters. Keys can be configured before provider credit is added, while billing and spend-limit errors are reported when an AI request is made.
 
-All three keys can remain configured independently. Janus API resolves the saved provider and model when processing meal analysis and recommendation requests, so provider choice and credentials are never added to nutrition request bodies.
+All three keys can remain configured independently. Janus API resolves the saved provider and model when processing meal analysis requests, so provider choice and credentials are never added to nutrition request bodies.
 
 Nutrition values are estimates. Analysis results are not persisted until the user selects **Log meal**.
 

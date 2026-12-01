@@ -12,7 +12,6 @@ export const API_ENDPOINTS = {
   AI_SETTINGS: '/api/user/ai-settings',
   AI_CREDENTIALS: '/api/user/ai-credentials',
   NUTRITION_ANALYZE: '/api/nutrition/analyze',
-  NUTRITION_RECOMMEND: '/api/nutrition/recommend',
   NUTRITION_ENTRIES: '/api/nutrition/entries',
 }
 

@@ -5,7 +5,6 @@ import {
   listAllMeals,
   listMealsForPeriod,
   NutritionApiError,
-  recommendMeals,
 } from './nutrition'
 
 const { authFetchMock } = vi.hoisted(() => ({ authFetchMock: vi.fn() }))
@@ -13,7 +12,6 @@ const { authFetchMock } = vi.hoisted(() => ({ authFetchMock: vi.fn() }))
 vi.mock('../config/api', () => ({
   API_ENDPOINTS: {
     NUTRITION_ANALYZE: '/api/nutrition/analyze',
-    NUTRITION_RECOMMEND: '/api/nutrition/recommend',
     NUTRITION_ENTRIES: '/api/nutrition/entries',
   },
   authFetch: authFetchMock,
@@ -65,25 +63,25 @@ describe('nutrition service errors', () => {
     authFetchMock.mockResolvedValue(response(
       {
         error: 'invalid_request',
-        message: 'The recommendation request is invalid.',
-        details: { field: 'target_calories' },
+        message: 'The meal entry is invalid.',
+        details: { field: 'eaten_at' },
       },
       { ok: false, status: 400 }
     ))
 
     let requestError
     try {
-      await recommendMeals({ target_calories: -1 })
+      await createMealEntry({ items: [], eatenAt: 'invalid' })
     } catch (error) {
       requestError = error
     }
 
     expect(requestError).toBeInstanceOf(NutritionApiError)
     expect(requestError).toMatchObject({
-      message: 'The recommendation request is invalid.',
+      message: 'The meal entry is invalid.',
       status: 400,
       code: 'invalid_request',
-      details: { field: 'target_calories' },
+      details: { field: 'eaten_at' },
     })
     expect(requestError.provider).toBeUndefined()
     expect(requestError.model).toBeUndefined()
