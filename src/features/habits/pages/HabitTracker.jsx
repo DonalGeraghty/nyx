@@ -30,14 +30,6 @@ function LabelsManager({ type, items, busy, mutate }) {
   </section>
 }
 
-function CheckinNote({ habit, date, checkin, busy, save }) {
-  const [note, setNote] = useState(checkin?.note || '')
-  const [message, setMessage] = useState('')
-  return <form className="habit-note" onSubmit={async (event) => { event.preventDefault(); setMessage(''); try { await save(habit, date, checkin?.completed || false, note); setMessage('Note saved.') } catch (failure) { setMessage(failure.message) } }}>
-    <label>Optional note<textarea rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What helped, or got in the way?" /></label><button type="submit" className="text-button" disabled={busy}>Save note</button><span role="status">{message}</span>
-  </form>
-}
-
 export default function HabitTracker({ page, store, onPage }) {
   const { state, checkins, loading, busy: storeBusy, mutate, loadRange, retry } = store
   const [savingHabit, setSavingHabit] = useState(false)
@@ -51,7 +43,6 @@ export default function HabitTracker({ page, store, onPage }) {
   const [filter, setFilter] = useState({ category: '', group: '' })
   const [editor, setEditor] = useState(null)
   const [showArchived, setShowArchived] = useState(false)
-  const [expanded, setExpanded] = useState('')
   const [calendarLoading, setCalendarLoading] = useState(false)
   const [calendarError, setCalendarError] = useState('')
   const [notice, setNotice] = useState('')
@@ -75,7 +66,7 @@ export default function HabitTracker({ page, store, onPage }) {
   }, [loadRange, loading, rangeStart, rangeEnd])
 
   const run = async (action) => { setNotice(''); try { await action() } catch (failure) { setNotice(failure.message) } }
-  const saveCheckin = (habit, date, completed, note = checkins[checkinKey(habit.id, date)]?.note || '') => mutate(`/api/habits/${habit.id}/checkins/${date}`, 'PUT', { completed, note })
+  const saveCheckin = (habit, date, completed) => mutate(`/api/habits/${habit.id}/checkins/${date}`, 'PUT', { completed })
   const saveHabit = async (habit) => {
     setSavingHabit(true)
     try {
@@ -107,11 +98,6 @@ export default function HabitTracker({ page, store, onPage }) {
   const viewHabitHistory = (habit) => {
     setSelectedHabit(habit.id); setMonth(today.slice(0, 7)); setSelectedDate(today); onPage('calendar')
   }
-  const closeHabitMenu = (event) => {
-    const menu = event.currentTarget.closest('details')
-    if (menu) { menu.open = false; menu.querySelector('summary')?.focus() }
-  }
-
   return <main className={`page habit-page${page === 'today' ? ' habit-today-page' : ''}`}>
     <section className="content-hero habit-hero"><p className="eyebrow">{page === 'today' ? new Date(`${today}T12:00:00Z`).toLocaleDateString('en-IE', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : 'Small actions · steady progress'}</p>
       <h1>{page === 'today' ? 'One day at a time.' : page === 'habits' ? 'Your habits.' : 'The bigger picture.'}</h1>
@@ -128,14 +114,11 @@ export default function HabitTracker({ page, store, onPage }) {
           return <article key={habit.id} className={`habit-tile${entry?.completed ? ' is-complete' : ''}`}>
             <HabitHoldButton habit={habit} completed={Boolean(entry?.completed)} disabled={busy} onComplete={(completed) => saveCheckin(habit, today, completed)} />
             <div className="habit-tile-info"><h3>{habit.name}</h3><p>{stats.current || 0} streak<span className="habit-tile-status"> · {entry?.completed ? 'Done today' : 'Not yet'}</span></p></div>
-            <div className="habit-tile-actions"><button type="button" className="text-button" onClick={() => viewHabitHistory(habit)}>View history</button><button className="text-button" type="button" onClick={() => setExpanded(expanded === habit.id ? '' : habit.id)}>Note</button></div>
-            <details className="habit-mobile-menu" name="today-habit-actions"
-              onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false }}
-              onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus() } }}>
-              <summary aria-label={`More actions for ${habit.name}`}><span aria-hidden="true">⋯</span></summary>
-              <div className="habit-mobile-menu-items"><button type="button" onClick={(event) => { closeHabitMenu(event); viewHabitHistory(habit) }}>View history</button><button type="button" onClick={(event) => { closeHabitMenu(event); setExpanded(expanded === habit.id ? '' : habit.id) }}>{expanded === habit.id ? 'Close note' : 'Add a note'}</button></div>
-            </details>
-            {expanded === habit.id && <CheckinNote key={`${habit.id}-${entry?.note || ''}`} habit={habit} date={today} checkin={entry} busy={busy} save={saveCheckin} />}
+            <div className="habit-tile-actions">
+              <button type="button" className="text-button" aria-label={`View history for ${habit.name}`} onClick={() => viewHabitHistory(habit)}>
+                <span>View history</span><Icon name="history" size={18} />
+              </button>
+            </div>
           </article>
         })}</div></section> })}
         <p className="habit-help">Days follow {state.timezone}. Unscheduled days do not break your streak. Keyboard: focus a button, then hold Enter or Space. Select a completed button to undo.</p>
@@ -196,7 +179,6 @@ export default function HabitTracker({ page, store, onPage }) {
                         </button>
                       ) : <span className="habit-day-status">{status}</span>}
                     </div>
-                    {isPast && entry?.note && <p className="habit-day-note">{entry.note}</p>}
                   </article>
                 )
               }) : <p className="habit-help">No habits scheduled.</p>

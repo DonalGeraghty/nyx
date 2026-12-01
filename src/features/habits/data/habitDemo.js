@@ -9,7 +9,7 @@ export function createHabitDemo() {
   for (let day = 1; day <= 12; day++) for (const habit of state.habits) {
     if (day !== 7 && !(habit.id === 'stretch' && day % 4 === 0)) {
       const date = shiftDate(today, -day)
-      checkins[checkinKey(habit.id, date)] = { habit_id: habit.id, date, completed: true, note: '' }
+      checkins[checkinKey(habit.id, date)] = { habit_id: habit.id, date, completed: true }
     }
   }
   state.stats = Object.fromEntries(state.habits.map((habit) => [habit.id, habitStats(habit, checkins, today)]))
