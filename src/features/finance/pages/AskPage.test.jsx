@@ -5,10 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AskPage from './AskPage.jsx'
 import * as finance from '../services/finance.js'
 import { ApiError } from '../services/request.js'
+import { TabSessionProvider } from '../context/TabSessionContext.jsx'
 
 vi.mock('../services/finance.js', async (original) => {
   const module = await original()
-  return { ...module, financeChat: vi.fn() }
+  return { ...module, financeChat: vi.fn(), syncNow: vi.fn() }
 })
 
 const META = {
@@ -19,7 +20,7 @@ const META = {
 }
 
 async function renderPage() {
-  return render(<MemoryRouter><AskPage /></MemoryRouter>)
+  return render(<MemoryRouter><TabSessionProvider><AskPage /></TabSessionProvider></MemoryRouter>)
 }
 
 describe('Ask page', () => {
@@ -49,17 +50,25 @@ describe('Ask page', () => {
     ], expect.any(AbortSignal))
   })
 
-  it('shows a sync link when the backend says sync_required', async () => {
+  it('loads the ledger in place and retries the original question only on request', async () => {
     const user = userEvent.setup()
-    finance.financeChat.mockRejectedValue(new ApiError('Sync the ledger first (POST /api/finance/sync).', 409, 'sync_required'))
+    finance.financeChat
+      .mockRejectedValueOnce(new ApiError('Sync the ledger first (POST /api/finance/sync).', 409, 'sync_required'))
+      .mockResolvedValueOnce({ answer: 'You spent €50.', meta: META })
+    finance.syncNow.mockResolvedValue({ sync: META })
     await renderPage()
     await user.type(screen.getByLabelText('Ask a finance question'), 'How much did I spend?')
     await user.click(screen.getByRole('button', { name: 'Ask' }))
-    const alert = await screen.findByRole('alert')
+    const getData = await screen.findByRole('button', { name: 'Get data' })
     expect(screen.getByText('How much did I spend?')).toBeInTheDocument()
-    expect(alert).toHaveTextContent('Sync the ledger first')
-    expect(alert.querySelector('a')).toHaveAttribute('href', '/finance/sheets')
-    expect(alert.querySelector('a')).toHaveTextContent('Import your ledger in Sheets')
+    expect(screen.queryByText(/POST \/api\/finance\/sync/)).not.toBeInTheDocument()
+    await user.click(getData)
+    const retry = await screen.findByRole('button', { name: 'Try question again' })
+    expect(finance.financeChat).toHaveBeenCalledOnce()
+    await user.click(retry)
+    await screen.findByText('You spent €50.')
+    expect(finance.financeChat).toHaveBeenLastCalledWith('How much did I spend?', [], expect.any(AbortSignal))
+    expect(screen.getAllByText('How much did I spend?')).toHaveLength(1)
   })
 
   it('brands Ask as a read-only agent and shows the sources checked for an answer', async () => {

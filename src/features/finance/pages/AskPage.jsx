@@ -2,13 +2,17 @@ import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { useTabScroll } from '../context/TabSessionContext.jsx'
 import { useAskConversation } from '../hooks/useAskConversation.js'
+import { isWorkbookConnectionError, useFinanceRefresh } from '../hooks/useFinanceRefresh.js'
+import { FinanceRefreshNotice } from '../components/FinanceRefresh.jsx'
 import { monthLabel } from '../lib/finance.js'
 import './AskPage.css'
 
 const ChatMarkdown = lazy(() => import('../components/ChatMarkdown.jsx'))
 
 export default function AskPage() {
-  const { messages, input, busy, error, errorCode, meta, setInput, ask, newConversation } = useAskConversation()
+  const refresh = useFinanceRefresh()
+  const { messages, input, busy, error, errorCode, meta, blockedQuestion, setInput, ask, newConversation, retryQuestion } = useAskConversation(refresh.version)
+  const readyToRetry = blockedQuestion && refresh.sync && refresh.version > blockedQuestion.refreshVersion
   useTabScroll('ask')
 
   return (
@@ -30,18 +34,19 @@ export default function AskPage() {
           ))}
           {busy && <div className="chat-bubble is-assistant"><strong className="chat-speaker">Nyx</strong><p>Checking your ledger…</p></div>}
         </div>
-        {error && (
+        <FinanceRefreshNotice state={refresh} hasData={Boolean(meta || refresh.sync)}
+          needsData={Boolean(blockedQuestion && !readyToRetry)}
+          connectionCode={readyToRetry ? undefined : errorCode} onRetryQuestion={readyToRetry ? retryQuestion : undefined} />
+        {error && errorCode !== 'sync_required' && !isWorkbookConnectionError(errorCode) && (
           <p className="settings-message is-error" role="alert">
             {error}
-            {errorCode === 'sync_required' && <> <Link to="/finance/sheets">Import your ledger in Sheets.</Link></>}
             {errorCode === 'provider_key_required' && <> <Link to="/account">Connect your AI provider in Account.</Link></>}
-            {errorCode === 'finance_not_connected' && <> <Link to="/finance/sheets">Connect your workbook in Sheets.</Link></>}
           </p>
         )}
         <form onSubmit={ask} className="chat-form">
           <label htmlFor="chat-input" className="sr-only">Ask a finance question</label>
           <input id="chat-input" aria-describedby="finance-chat-privacy" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask about your finances…" maxLength={4000} disabled={busy} required />
-          <button className="primary-button" type="submit" disabled={busy || !input.trim()}>{busy ? 'Asking…' : 'Ask'}</button>
+          <button className="primary-button" type="submit" disabled={busy || refresh.phase === 'working' || !input.trim()}>{busy ? 'Asking…' : 'Ask'}</button>
         </form>
       </section>
     </main>

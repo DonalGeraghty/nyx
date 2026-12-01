@@ -140,7 +140,7 @@ export default function InstructionsPage() {
             </Chapter>
 
             <Chapter id="routine" title="Troubleshoot an import">
-              <p>When the workbook changes, open <Link to="/finance/sheets">Sheets</Link> and choose <strong>Import latest data</strong>. If a refresh fails, Dashboard marks the saved data as stale. Check the last import time before relying on the figures.</p>
+              <p>When the workbook changes, choose <strong>Refresh data</strong> beside Guide. If a refresh fails, Dashboard keeps showing the last successful import. Check the import time before relying on the figures.</p>
               <p>If access is denied, verify the reader still has Viewer access and the workbook is approved for your Janus account. Then retry the import in Sheets.</p>
               <p><strong>Disconnect</strong> clears the imported data and keeps your rules. To revoke the reader’s access in Google Sheets, remove it from the sharing settings there.</p>
             </Chapter>

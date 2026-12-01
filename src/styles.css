@@ -813,6 +813,8 @@ button, input, textarea, select { font: inherit; }
   overflow-x: auto;
   scrollbar-width: thin;
 }
+.workspace-finance-pages { overflow: visible; }
+.workspace-finance-links { display: flex; gap: inherit; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
 .workspace-pages a {
   position: relative;
   min-height: 42px;
