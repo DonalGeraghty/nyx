@@ -4,13 +4,8 @@ import { useAuth } from '../context/AuthContext'
 import { getAISettings, saveAISelection } from '../services/aiSettings'
 import ProviderKeySettings from './ProviderKeySettings'
 
-function validModelFor(provider, ...candidates) {
-  const models = provider?.models || []
-  for (const candidate of candidates) {
-    if (models.some((model) => model.id === candidate)) return candidate
-  }
-  return models[0]?.id || ''
-}
+const CUSTOM_MODEL = '__custom__'
+const MODEL_ID = /^[a-z0-9][a-z0-9_.:-]{0,199}$/i
 
 function selectionFor(settings) {
   const providers = settings.providers || []
@@ -20,7 +15,8 @@ function selectionFor(settings) {
   )
   return {
     provider: selectedProvider?.id || '',
-    model: validModelFor(selectedProvider, settings.selection?.model),
+    model: (selectedProvider?.id === settings.selection?.provider && settings.selection?.model)
+      || selectedProvider?.models?.[0]?.id || '',
   }
 }
 
@@ -53,6 +49,7 @@ function AISettings() {
   const [settings, setSettings] = useState(null)
   const [draftSelection, setDraftSelection] = useState({ provider: '', model: '' })
   const [draftModelsByProvider, setDraftModelsByProvider] = useState({})
+  const [customModel, setCustomModel] = useState(false)
   const [loading, setLoading] = useState(!demo)
   const [loadFailed, setLoadFailed] = useState(false)
   const [savingSelection, setSavingSelection] = useState(false)
@@ -76,6 +73,8 @@ function AISettings() {
         const initialSelection = selectionFor(nextSettings)
         setSettings(nextSettings)
         setDraftSelection(initialSelection)
+        const provider = nextSettings.providers.find((item) => item.id === initialSelection.provider)
+        setCustomModel(Boolean(initialSelection.model && !provider?.models?.some((model) => model.id === initialSelection.model)))
         setDraftModelsByProvider(
           initialSelection.provider
             ? { [initialSelection.provider]: initialSelection.model }
@@ -105,13 +104,14 @@ function AISettings() {
     (model) => model.id === draftSelection.model
   )
   const savedSelection = settings?.selection || {}
+  const modelId = draftSelection.model.trim()
   const selectionChanged = (
     draftSelection.provider !== savedSelection.provider
-    || draftSelection.model !== savedSelection.model
+    || modelId !== savedSelection.model
   )
   const selectionReady = Boolean(
     selectedProvider?.credential?.configured
-    && selectedModel
+    && MODEL_ID.test(modelId)
   )
 
   const handleProviderChange = (providerId) => {
@@ -119,22 +119,18 @@ function AISettings() {
     const savedModel = settings.selection?.provider === providerId
       ? settings.selection.model
       : ''
-    const model = validModelFor(
-      provider,
-      draftModelsByProvider[providerId],
-      savedModel
-    )
+    const model = draftModelsByProvider[providerId] || savedModel || provider?.models?.[0]?.id || ''
     setDraftSelection({
       provider: providerId,
       model,
     })
     setDraftModelsByProvider((current) => ({ ...current, [providerId]: model }))
+    setCustomModel(Boolean(model && !provider?.models?.some((option) => option.id === model)))
     setError('')
     setNotice('')
   }
 
-  const handleModelChange = (event) => {
-    const model = event.target.value
+  const setDraftModel = (model) => {
     const providerId = draftSelection.provider
     setDraftSelection((current) => ({ ...current, model }))
     if (providerId) {
@@ -151,7 +147,7 @@ function AISettings() {
     setError('')
     setNotice('')
     try {
-      const selection = await saveAISelection(draftSelection)
+      const selection = await saveAISelection({ provider: draftSelection.provider, model: modelId })
       setSettings((current) => ({ ...current, selection }))
       setDraftSelection(selection)
       setDraftModelsByProvider((current) => ({
@@ -247,15 +243,40 @@ function AISettings() {
               Model
               <select
                 id="ai-model"
-                value={draftSelection.model}
-                onChange={handleModelChange}
-                disabled={savingSelection || !selectedProvider?.models?.length}
+                value={customModel ? CUSTOM_MODEL : draftSelection.model}
+                onChange={(event) => {
+                  const value = event.target.value
+                  setCustomModel(value === CUSTOM_MODEL)
+                  setDraftModel(value === CUSTOM_MODEL ? '' : value)
+                }}
+                disabled={savingSelection || !selectedProvider}
               >
                 {(selectedProvider?.models || []).map((model) => (
                   <option key={model.id} value={model.id}>{model.name || model.id}</option>
                 ))}
+                <option value={CUSTOM_MODEL}>Enter a model ID…</option>
               </select>
             </label>
+            {customModel && (
+              <div className="ai-model-field">
+                <label htmlFor="custom-ai-model">Model ID</label>
+                <input
+                  id="custom-ai-model"
+                  value={draftSelection.model}
+                  onChange={(event) => setDraftModel(event.target.value)}
+                  aria-describedby="custom-ai-model-help"
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  spellCheck="false"
+                  maxLength={200}
+                  disabled={savingSelection}
+                  required
+                />
+                <span id="custom-ai-model-help" className="ai-model-description">
+                  Paste the exact model ID from your provider. Nyx checks availability with your saved API key.
+                </span>
+              </div>
+            )}
             {selectedModel?.description && (
               <p className="ai-model-description">{selectedModel.description}</p>
             )}
