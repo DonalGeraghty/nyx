@@ -47,7 +47,7 @@ export default function SheetsPage() {
   }, [user?.accountId, user?.isJanusDemo, logout, reload])
 
   async function importData(signal) {
-    setMessage({ text: 'Importing transactions from your workbook…' })
+    setMessage(null)
     const result = await refresh.refresh()
     if (signal.aborted || !result) return
     if (result.error) throw result.error
@@ -158,8 +158,9 @@ export default function SheetsPage() {
             </form>
           </>
         )}
-        {message && <p className={`settings-message${message.error ? ' is-error' : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
-        {!message && <FinanceRefreshNotice state={refresh} hasData={savedImport} />}
+        {importing || (!message && !busy)
+          ? <FinanceRefreshNotice state={refresh} hasData={savedImport} />
+          : message && <p className={`settings-message${message.error ? ' is-error' : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
         {connection?.connected && (
           <div className="finance-import-status" aria-label="Data import status">
             <h2>{importStatus}</h2>

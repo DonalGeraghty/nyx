@@ -44,7 +44,6 @@
 .finance-refresh-toolbar[aria-disabled='true'] { cursor: wait; }
 .finance-refresh-toolbar:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .finance-refresh-toolbar-icon { position: relative; display: grid; place-items: center; }
-.finance-refresh-toolbar-icon .is-spinning { animation: finance-refresh-spin 1.1s linear infinite; }
 .finance-refresh-toolbar-check {
   position: absolute; inset: 0;
   color: #9fcaab; background: var(--background, #101010);
@@ -56,7 +55,6 @@
   24%, 40% { opacity: 1; }
 }
 @keyframes finance-refresh-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes finance-refresh-spin { to { transform: rotate(1turn); } }
 @keyframes finance-refresh-confirm {
   0%, 100% { opacity: 0; }
   10%, 80% { opacity: 1; }
@@ -65,7 +63,7 @@
   .finance-refresh-toolbar-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .finance-refresh-lattice i, .finance-refresh-label, .finance-refresh-toolbar-icon .is-spinning { animation: none; }
+  .finance-refresh-lattice i, .finance-refresh-label { animation: none; }
   .finance-refresh-lattice i { opacity: .7; }
   .finance-refresh-toolbar-check { animation-timing-function: steps(1, end); }
 }

@@ -28,7 +28,7 @@ export function FinanceRefreshButton() {
       onClick={() => { if (!disabled) refresh() }}
     >
       <span className="finance-refresh-toolbar-icon" aria-hidden="true">
-        <RefreshCw size={16} className={working ? 'is-spinning' : undefined} />
+        <RefreshCw size={16} />
         {phase === 'done' && <Check size={16} className="finance-refresh-toolbar-check" key={version} />}
       </span>
       <span className="finance-refresh-toolbar-label">{working ? 'Refreshing…' : 'Refresh data'}</span>

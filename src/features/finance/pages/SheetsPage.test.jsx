@@ -60,7 +60,7 @@ describe('Finance Sheets page', () => {
     await user.click(screen.getByRole('button', { name: 'Connect and import' }))
     expect(screen.queryByLabelText('Google OAuth access token (read-only)')).not.toBeInTheDocument()
     expect(saveFinanceConnection).toHaveBeenCalledWith(link, expect.any(AbortSignal))
-    expect(screen.getByRole('status')).toHaveTextContent('Importing transactions')
+    expect(await screen.findByText('Refreshing from Google Sheets…')).toBeVisible()
     expect(screen.queryByText(/Import complete:/)).not.toBeInTheDocument()
     rejectImport(new ApiError('Workbook unavailable.', 404, 'workbook_not_found'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Workbook connected, but data import failed.')
