@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import Brand from '../components/Brand'
-import { useAuth } from '../context/AuthContext'
+import { localJanusDemoEnabled, useAuth } from '../context/AuthContext'
 
 function LoginSplash() {
   const { login, loginAsDemo, register } = useAuth()
@@ -9,6 +9,14 @@ function LoginSplash() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+
+  const handleDemo = async () => {
+    setError('')
+    setSubmitting(true)
+    try { await loginAsDemo() }
+    catch (failure) { setError(failure.message || 'Could not start the demo.') }
+    finally { setSubmitting(false) }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -34,8 +42,8 @@ function LoginSplash() {
           Sign in to access your Nyx account.
         </p>
         {import.meta.env.DEV && (
-          <button type="button" className="login-splash-demo" onClick={loginAsDemo}>
-            Continue as dummy user
+          <button type="button" className="login-splash-demo" disabled={submitting} onClick={handleDemo}>
+            {localJanusDemoEnabled ? 'Open local Janus demo' : 'Explore demo'}
           </button>
         )}
         <div className="login-splash-tabs" role="tablist">

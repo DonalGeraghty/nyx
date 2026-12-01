@@ -1,0 +1,24 @@
+map $uri $nyx_target {
+  default /habits;
+  /account /account;
+  /account/ /account;
+  /calendar /habits/calendar;
+  /calendar/ /habits/calendar;
+  /habits /habits/manage;
+  /habits/ /habits/manage;
+}
+
+server {
+  listen 8080;
+  server_name _;
+  add_header Cache-Control "no-store" always;
+
+  location = /health {
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  location / {
+    return 302 ${NYX_ORIGIN}$nyx_target;
+  }
+}

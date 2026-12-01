@@ -720,3 +720,61 @@ button, input, textarea, select { font: inherit; }
   .entry-editor-item { grid-template-columns: 1fr; }
 }
 
+.workspace-header {
+  position: relative;
+  z-index: 3;
+  border-bottom: 1px solid var(--border);
+  background: #080808;
+}
+.workspace-header-main, .workspace-pages {
+  width: min(100% - 2rem, 76rem);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+}
+.workspace-header-main { min-height: 4.25rem; gap: clamp(1rem, 5vw, 4rem); }
+.workspace-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -.04em;
+  text-decoration: none;
+}
+.workspace-brand img { border-radius: 50%; }
+.workspace-areas, .workspace-pages { display: flex; align-items: center; gap: .25rem; }
+.workspace-areas { flex: 1; }
+.workspace-areas a, .workspace-pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: .8rem;
+  color: var(--muted);
+  font-size: .86rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.workspace-areas a:last-child { margin-inline-start: auto; }
+.workspace-areas a:hover, .workspace-pages a:hover { color: var(--text); }
+.workspace-areas a.active { color: var(--text); background: #1b1923; border-radius: .55rem; }
+.workspace-pages { min-height: 2.85rem; overflow-x: auto; }
+.workspace-pages a { border-bottom: 2px solid transparent; }
+.workspace-pages a[aria-current='page'] { color: var(--text); border-color: #b6a8ee; }
+.workspace-header a:focus-visible { outline: 2px solid #b6a8ee; outline-offset: -2px; }
+.account-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.account-integrations { display: grid; gap: 1rem; margin-block: 1.5rem; }
+.account-settings-panel { padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
+.account-integrations .feature-finance .app-panel { margin: 0; }
+@media (max-width: 41rem) {
+  .workspace-header-main { width: min(100% - 1.25rem, 76rem); gap: .65rem; }
+  .workspace-pages { width: min(100% - 1.25rem, 76rem); }
+  .workspace-areas a, .workspace-pages a { padding-inline: .5rem; font-size: .78rem; }
+}
+@media (max-width: 28rem) {
+  .workspace-header-main { display: block; padding-top: .55rem; }
+  .workspace-brand { padding-inline: .5rem; }
+  .workspace-areas { justify-content: space-between; }
+  .workspace-areas a:last-child { margin-inline-start: 0; }
+}

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Nyx",
   "short_name": "Nyx",
-  "description": "AI-assisted nutrition tracking.",
+  "description": "Habits, nutrition, and personal finance.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

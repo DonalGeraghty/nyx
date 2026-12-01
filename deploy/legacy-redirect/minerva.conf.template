@@ -1,0 +1,28 @@
+map $uri $nyx_target {
+  default /finance;
+  /account /account;
+  /account/ /account;
+  /ask /finance/ask;
+  /ask/ /finance/ask;
+  /instructions /finance/guide;
+  /instructions/ /finance/guide;
+  /rules /finance/rules;
+  /rules/ /finance/rules;
+  /transactions /finance/ledger;
+  /transactions/ /finance/ledger;
+}
+
+server {
+  listen 8080;
+  server_name _;
+  add_header Cache-Control "no-store" always;
+
+  location = /health {
+    default_type text/plain;
+    return 200 "ok\n";
+  }
+
+  location / {
+    return 302 ${NYX_ORIGIN}$nyx_target;
+  }
+}

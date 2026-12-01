@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
 import AISettings from '../components/AISettings'
-import Brand from '../components/Brand'
 import { useAuth } from '../context/AuthContext'
+import FinanceConnectionSettings from '../features/finance/components/FinanceConnectionSettings'
+import HabitsSettings from '../features/habits/HabitsSettings'
 
 function AccountPage() {
-  const navigate = useNavigate()
-  const { user, deleteAccount } = useAuth()
+  const { user, deleteAccount, logout } = useAuth()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const demo = user?.isDemo || user?.isJanusDemo
 
   const handleDelete = async (e) => {
     e.preventDefault()
@@ -19,13 +19,12 @@ function AccountPage() {
       return
     }
     const confirmed = window.confirm(
-      'Delete your account permanently? All data stored on the server for this account will be removed. This cannot be undone.'
+      'Permanently delete your Janus account, habits, nutrition history, finance data, and AI settings? This cannot be undone.'
     )
     if (!confirmed) return
     setBusy(true)
     try {
       await deleteAccount(password)
-      navigate('/', { replace: true })
     } catch (err) {
       setError(err.message || 'Something went wrong')
     } finally {
@@ -36,28 +35,31 @@ function AccountPage() {
   return (
     <main className="content-page account-page">
       <div className="content-inner account-inner">
-        <Brand />
-        <header className="account-header">
-          <h1 className="account-title">Account</h1>
-          <p className="account-email">{user?.email}</p>
-          <Link to="/" className="account-back">
-            ← Back to app
-          </Link>
+        <header className="account-header account-toolbar">
+          <div>
+            <h1 className="account-title">Account</h1>
+            <p className="account-email">{user?.email}</p>
+          </div>
+          <button type="button" className="account-key-remove" data-testid="nav-sign-out" onClick={logout}>Sign out</button>
         </header>
 
-        {user?.isDemo && (
-          <p className="account-demo">This is a local dummy account. No account data is stored on the server.</p>
+        {demo && (
+          <p className="account-demo">This account uses local demo data.</p>
         )}
 
         <AISettings />
+        <div className="account-integrations">
+          <HabitsSettings />
+          {!user?.isDemo && <div className="feature-finance"><FinanceConnectionSettings /></div>}
+        </div>
 
-        {!user?.isDemo && (
+        {!demo && (
           <section className="account-danger" aria-labelledby="danger-heading">
           <h2 id="danger-heading" className="account-danger-title">
             Delete account
           </h2>
           <p className="account-danger-copy">
-            This removes your Janus account and all associated server data. Your session ends immediately.
+            This permanently removes your Janus account, habits, nutrition history, finance data, and AI settings.
           </p>
           <form className="account-delete-form" onSubmit={handleDelete}>
             <label className="account-delete-label" htmlFor="delete-password">

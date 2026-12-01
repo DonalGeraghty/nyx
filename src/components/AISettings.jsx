@@ -49,10 +49,11 @@ function settingsErrorMessage(error) {
 function AISettings() {
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const demo = user?.isDemo || user?.isJanusDemo
   const [settings, setSettings] = useState(null)
   const [draftSelection, setDraftSelection] = useState({ provider: '', model: '' })
   const [draftModelsByProvider, setDraftModelsByProvider] = useState({})
-  const [loading, setLoading] = useState(!user?.isDemo)
+  const [loading, setLoading] = useState(!demo)
   const [loadFailed, setLoadFailed] = useState(false)
   const [savingSelection, setSavingSelection] = useState(false)
   const [error, setError] = useState('')
@@ -66,7 +67,7 @@ function AISettings() {
   }, [logout, navigate])
 
   useEffect(() => {
-    if (user?.isDemo) return undefined
+    if (demo) return undefined
 
     let active = true
     getAISettings()
@@ -94,7 +95,7 @@ function AISettings() {
     return () => {
       active = false
     }
-  }, [handleUnauthorized, user?.isDemo])
+  }, [handleUnauthorized, demo])
 
   const selectedProvider = useMemo(
     () => settings?.providers.find((provider) => provider.id === draftSelection.provider),
@@ -179,7 +180,7 @@ function AISettings() {
     })
   }, [])
 
-  if (user?.isDemo) {
+  if (demo) {
     return (
       <section className="account-section" aria-labelledby="ai-profile-heading">
         <h2 id="ai-profile-heading">AI profile</h2>

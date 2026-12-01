@@ -6,6 +6,9 @@ const forbiddenProductionText = [
   'demo@nyx.local',
   'local-demo-session',
   'local-demo-account',
+  'demo@minerva.local',
+  'minerva-demo',
+  'local-habit-demo-read',
 ]
 
 async function filesWithin(directory) {
