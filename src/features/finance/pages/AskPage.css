@@ -1,0 +1,34 @@
+.feature-finance .finance-empty { color: var(--muted); font-size: .8rem; }
+.feature-finance .finance-meta { color: var(--muted); font-size: .68rem; font-family: 'DM Mono', monospace; margin-top: .8rem; }
+.feature-finance .chat-log { display: flex; flex-direction: column; gap: .7rem; max-height: 24rem; overflow-y: auto; padding: 1rem .2rem; }
+.feature-finance .chat-bubble { min-width: 0; max-width: 85%; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .7rem; font-size: .8rem; line-height: 1.55; }
+.feature-finance .chat-speaker { display: block; margin-bottom: .2rem; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.feature-finance .chat-bubble > p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.feature-finance .chat-markdown { overflow-wrap: anywhere; }
+.feature-finance .chat-markdown > :first-child { margin-top: 0; }
+.feature-finance .chat-markdown > :last-child { margin-bottom: 0; }
+.feature-finance .chat-markdown p, .feature-finance .chat-markdown ul, .feature-finance .chat-markdown ol, .feature-finance .chat-markdown blockquote, .feature-finance .chat-markdown pre { margin: .75rem 0; }
+.feature-finance .chat-markdown strong { color: var(--text); font-weight: 700; }
+.feature-finance .chat-markdown ul, .feature-finance .chat-markdown ol { padding-left: 1.4rem; }
+.feature-finance .chat-markdown li + li { margin-top: .35rem; }
+.feature-finance .chat-markdown li > p { margin: .3rem 0; }
+.feature-finance .chat-markdown :is(h1, h2, h3, h4, h5, h6) { margin: 1rem 0 .45rem; font-size: 1rem; line-height: 1.4; }
+.feature-finance .chat-markdown a { color: var(--gold); text-decoration: underline; text-underline-offset: .18em; }
+.feature-finance .chat-markdown code { font-family: 'DM Mono', monospace; font-size: .9em; background: #ffffff0a; border-radius: .25rem; padding: .1em .3em; }
+.feature-finance .chat-markdown pre { max-width: 100%; overflow-x: auto; padding: .8rem; border: 1px solid var(--line); border-radius: .45rem; background: #060706; }
+.feature-finance .chat-markdown pre code { padding: 0; background: transparent; }
+.feature-finance .chat-markdown blockquote { margin-left: 0; padding-left: .8rem; border-left: 2px solid var(--gold); color: var(--soft); }
+.feature-finance .chat-markdown hr { border: 0; border-top: 1px solid var(--line); margin: 1rem 0; }
+.feature-finance .chat-table-scroll { max-width: 100%; overflow-x: auto; margin: .75rem 0; }
+.feature-finance .chat-markdown table { border-collapse: collapse; white-space: nowrap; }
+.feature-finance .chat-markdown th, .feature-finance .chat-markdown td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; }
+.feature-finance .chat-bubble.is-user { align-self: flex-end; border-color: #514a37; background: #17140e; }
+.feature-finance .chat-bubble.is-assistant { align-self: flex-start; background: var(--surface); }
+.feature-finance .chat-form { display: flex; gap: .6rem; margin-top: 1rem; }
+.feature-finance .chat-form input { flex: 1; min-width: 0; min-height: 2.8rem; padding: .7rem .9rem; border: 1px solid #2d2b25; border-radius: .55rem; color: var(--text); background: #12110d; font-size: .8rem; }
+.feature-finance .chat-form input:focus-visible { outline: 1px solid var(--gold); border-color: var(--gold); }
+.feature-finance .chat-answer-meta { display: block; margin-top: .7rem; color: var(--muted); font-size: .65rem; overflow-wrap: anywhere; }
+.feature-finance .chat-sources { margin-top: .8rem; color: var(--soft); font-size: .7rem; }
+.feature-finance .chat-sources summary { cursor: pointer; color: var(--gold); }
+.feature-finance .chat-sources ul { padding-left: 1.2rem; line-height: 1.7; }
+@media (max-width: 42rem) { .feature-finance .chat-form input { width: 100%; min-width: 0; min-height: 2.75rem; font-size: 1rem; } }

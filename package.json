@@ -12,21 +12,26 @@
     "test": "vitest",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
-    "verify:bundle": "node scripts/verify-production-build.mjs"
+    "verify:bundle": "node scripts/verify-production-build.mjs",
+    "dev:demo": "node scripts/dev-demo.mjs",
+    "icons:habits": "node scripts/generate-habit-icons.mjs"
   },
   "author": "",
   "license": "ISC",
-  "description": "Nyx — an AI-assisted nutrition tracking frontend.",
+  "description": "Nyx brings habits, nutrition, and personal finance into one app.",
   "engines": {
     "node": "^24.18.0"
   },
   "dependencies": {
-    "motion": "^12.42.2",
+    "d3": "^7.9.2",
+    "lucide-react": "^1.54.0",
     "ogl": "^1.0.11",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.18.2",
-    "recharts": "^3.10.0"
+    "recharts": "^3.10.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

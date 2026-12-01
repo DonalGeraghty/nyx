@@ -1,0 +1,89 @@
+.feature-finance .page.dashboard-page { width: min(calc(100% - clamp(2rem, 5vw, 10rem)), 220rem); }
+.feature-finance .dashboard-hero { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 2rem; padding: 1.8rem 0 1.5rem; }
+.feature-finance .dashboard-hero .eyebrow { grid-column: 1 / -1; }
+.feature-finance .dashboard-hero h1 { margin: 0; color: #f3f0e7; font-size: clamp(2.8rem, 6vw, 4.5rem); font-weight: 500; letter-spacing: -.065em; line-height: 1.1; }
+.feature-finance .dashboard-hero > p:last-child { max-width: 15rem; margin: 0 0 .35rem; color: #a5a198; font-size: .8rem; line-height: 1.7; }
+.feature-finance .cashflow-panel { overflow: hidden; border: 1px solid #343128; border-radius: 1.2rem; background: radial-gradient(ellipse at 45% 0%, #24221944, transparent 65%), #0d0e0c; box-shadow: 0 1.5rem 5rem #0003; }
+.feature-finance .cashflow-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem; padding: 1.6rem 2rem; border-bottom: 1px solid #2b2a23; }
+.feature-finance .cashflow-heading .period-picker { gap: .6rem; }
+.feature-finance .cashflow-heading .period-picker label { color: #aaa79d; font-size: .68rem; }
+.feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { min-height: 2.5rem; padding-inline: .8rem; border-color: #423c2e; background: #191811; font-size: .75rem; }
+.feature-finance .cashflow-total-label { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin: 0; color: #aaa79d; font-size: .75rem; }
+.feature-finance .cashflow-demo { padding: .15rem .45rem; border: 1px solid #4d442f; border-radius: .3rem; color: #d3c08b; font-family: 'DM Mono', monospace; font-size: .55rem; }
+.feature-finance .cashflow-total { margin: .45rem 0 .35rem; color: #e9e2cf; font-size: clamp(2rem, 5vw, 3rem); font-weight: 500; letter-spacing: -.05em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.feature-finance .cashflow-total.is-negative { color: #e3a09a; }
+.feature-finance .cashflow-period { margin: 0; color: #aaa79d; font-size: .72rem; }
+.feature-finance .waterfall-legend { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1.1rem 2rem 0; }
+.feature-finance .waterfall-legend span { display: inline-flex; align-items: center; gap: .4rem; color: #b8b3a8; font-size: .65rem; }
+.feature-finance .waterfall-legend i { width: .45rem; height: .45rem; border-radius: 2px; }
+.feature-finance .legend-positive { background: #87c3a1; }
+.feature-finance .legend-negative { background: #d58d87; }
+.feature-finance .legend-total { background: #d8bf83; }
+.feature-finance .waterfall-visual { position: relative; margin: 0 .8rem; }
+.feature-finance .waterfall-scroll { width: 100%; height: clamp(24rem, 48svh, 48rem); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #62563c #12130f; }
+.feature-finance .waterfall-scroll svg { display: block; width: 100%; height: auto; }
+.feature-finance .waterfall-grid line { stroke: #292c23; stroke-width: 1; stroke-dasharray: 3 6; }
+.feature-finance .waterfall-grid text, .feature-finance .waterfall-zero text { fill: #a2a795; font-size: 12px; font-family: 'DM Mono', monospace; }
+.feature-finance .waterfall-zero line { stroke: #656858; stroke-width: 1; }
+.feature-finance .waterfall-connector { stroke: #8c8d795c; stroke-width: 1; stroke-dasharray: 3 4; }
+.feature-finance .waterfall-step { outline: none; transition: opacity 160ms ease; }
+.feature-finance .waterfall-step.is-interactive { cursor: pointer; }
+.feature-finance .waterfall-drilldown { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; padding: 1.2rem; }
+.feature-finance .waterfall-drilldown h3 { margin: 0; color: #e9e2cf; font-size: 1.1rem; font-weight: 500; }
+.feature-finance .waterfall-drilldown p { flex-basis: 100%; margin: 0; color: #aaa79d; font-size: .75rem; }
+.feature-finance .waterfall-detail-message { min-height: 20rem; display: grid; align-content: center; justify-items: center; gap: 1rem; padding: 1.5rem; text-align: center; color: #b6b6a7; }
+.feature-finance .waterfall-step.is-muted { opacity: .4; }
+.feature-finance .waterfall-column { stroke: #ffffff12; stroke-width: 1; transition: filter 160ms ease; }
+.feature-finance .waterfall-step:focus .waterfall-column, .feature-finance .waterfall-step:hover .waterfall-column { stroke: #f4ecc8; stroke-width: 1.5; filter: brightness(1.1); }
+.feature-finance .waterfall-value { fill: #c9d6ca; font-size: 13px; font-family: 'DM Mono', monospace; }
+.feature-finance .waterfall-step.is-negative .waterfall-value { fill: #e6a49d; }
+.feature-finance .waterfall-step.is-total .waterfall-value { fill: #e2cfa1; }
+.feature-finance .waterfall-month { fill: #d0d0c2; font-size: 13px; }
+.feature-finance .waterfall-year { fill: #a2a795; font-size: 11px; }
+.feature-finance .waterfall-insight { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .65rem; min-height: 2.7rem; padding: .5rem; color: #959c8b; font-size: .68rem; }
+.feature-finance .waterfall-insight strong { color: #e3dfd2; font-family: 'DM Mono', monospace; font-size: .75rem; font-weight: 400; }
+.feature-finance .waterfall-empty { display: grid; justify-items: center; gap: .6rem; padding: 4rem 1.5rem; text-align: center; }
+.feature-finance .waterfall-empty > span { color: var(--gold); font-size: 2rem; }
+.feature-finance .waterfall-empty h3 { margin: 0; font-size: 1rem; font-weight: 500; }
+.feature-finance .waterfall-empty p { margin: 0; color: #aaa79d; font-size: .8rem; }
+.feature-finance .cashflow-footer { padding: 1.1rem 2rem 1.4rem; border-top: 1px solid #2b2e25; background: #ffffff02; }
+.feature-finance .cashflow-footer > p { margin: 0 0 .7rem; color: #b6b6a7; font-size: .73rem; line-height: 1.6; }
+.feature-finance .cashflow-footer > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .6rem; color: #8c9381; font-size: .68rem; }
+.feature-finance .cashflow-footer a { color: #d8c28a; text-decoration: none; }
+.feature-finance .cashflow-footer a:hover { text-decoration: underline; text-underline-offset: .3rem; }
+.feature-finance .cashflow-quality { padding: 1rem 2rem; border-top: 1px solid #292b22; color: #a4a993; font-size: .72rem; line-height: 1.7; }
+.feature-finance .cashflow-quality summary { cursor: pointer; }
+.feature-finance .dashboard-message { margin: 1.2rem 2rem; padding: .85rem 1rem; border: 1px solid #675432; border-radius: .5rem; color: #d8c498; background: #221e13; font-size: .78rem; line-height: 1.7; }
+.feature-finance .dashboard-message p { margin: 0 0 .5rem; }
+.feature-finance .dashboard-message.is-error { border-color: #663e37; color: #e0b2a7; background: #201412; }
+.feature-finance .cashflow-loading { display: grid; justify-items: center; place-content: center; min-height: 24rem; gap: .8rem; color: #a5aa96; font-size: .8rem; }
+.feature-finance .cashflow-loading > span { width: 2rem; height: 2rem; border: 1px solid #363a2b; border-top-color: #c8b479; border-radius: 50%; animation: cashflow-spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .feature-finance .cashflow-loading > span { animation: none; } .feature-finance .waterfall-step, .feature-finance .waterfall-column { transition: none; } }
+@media (max-width: 42rem) {
+  .feature-finance .page.dashboard-page { width: calc(100% - 1rem); }
+  .feature-finance .dashboard-hero { grid-template-columns: 1fr; gap: .6rem; padding: 2rem .5rem 1.5rem; }
+  .feature-finance .dashboard-hero > p:last-child { max-width: none; }
+  .feature-finance .cashflow-heading { padding: 1.25rem; }
+  .feature-finance .cashflow-heading .period-picker { width: 100%; }
+  .feature-finance .cashflow-heading .period-picker label { flex: 1; }
+  .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { width: 100%; min-width: 0; }
+  .feature-finance .waterfall-legend { justify-content: flex-start; gap: .8rem; padding-inline: 1.25rem; }
+  .feature-finance .cashflow-footer, .feature-finance .cashflow-quality { padding: 1rem 1.25rem; }
+  .feature-finance .dashboard-message { margin: 1rem 1.25rem; }
+  .feature-finance .waterfall-drilldown { align-items: flex-start; padding-inline: .5rem; }
+  .feature-finance .waterfall-drilldown h3 { flex-basis: 100%; }
+  .feature-finance .cashflow-heading .period-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+  .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { min-height: 2.75rem; font-size: 1rem; }
+}
+@media (min-width: 100rem) {
+  .feature-finance .dashboard-hero { padding-block: 2.5rem; }
+  .feature-finance .waterfall-value, .feature-finance .waterfall-month { font-size: 16px; }
+  .feature-finance .waterfall-year { font-size: 13px; }
+  .feature-finance .waterfall-grid text, .feature-finance .waterfall-zero text { font-size: 14px; }
+  .feature-finance .dashboard-hero > p:last-child { max-width: 24rem; font-size: 1rem; }
+  .feature-finance .cashflow-heading { padding: 2rem 2.5rem; }
+  .feature-finance .cashflow-total { font-size: clamp(3rem, 3vw, 5rem); }
+  .feature-finance .cashflow-total-label, .feature-finance .cashflow-period, .feature-finance .cashflow-heading .period-picker label { font-size: .9rem; }
+  .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { font-size: 1rem; min-height: 3rem; }
+  .feature-finance .waterfall-legend span, .feature-finance .waterfall-insight, .feature-finance .cashflow-footer > p, .feature-finance .cashflow-footer > div, .feature-finance .cashflow-quality { font-size: .9rem; }
+}

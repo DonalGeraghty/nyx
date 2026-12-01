@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import Brand from '../components/Brand'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import DayEntryGroup from '../components/DayEntryGroup'
 import NutritionEntryForm from '../components/NutritionEntryForm'
 import WeekNavigator, { formatWeekRange } from '../components/WeekNavigator'
@@ -36,12 +35,12 @@ function selectedPeriodFrom(searchParams, now = new Date()) {
 }
 
 function DataPage() {
-  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { user, logout } = useAuth()
   const now = new Date()
   const currentPeriod = weekPeriodFor(now)
   const period = selectedPeriodFrom(searchParams, now)
+  const selectedWeek = period.key
   const current = period.key === currentPeriod.key
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
@@ -56,12 +55,11 @@ function DataPage() {
   const groups = useMemo(() => groupEntriesByLocalDay(entries), [entries])
   const totals = useMemo(() => totalNutrition(entries), [entries])
 
-  const handleUnauthorized = (requestError) => {
+  const handleUnauthorized = useCallback((requestError) => {
     if (requestError.status !== 401) return false
     logout()
-    navigate('/', { replace: true })
     return true
-  }
+  }, [logout])
 
   const showPeriod = (start) => {
     const target = weekPeriodFor(start)
@@ -80,7 +78,7 @@ function DataPage() {
     if (
       !parsed
       || localDateKey(weekPeriodFor(parsed).start) !== weekText
-      || weekPeriodFor(parsed).start > currentPeriod.start
+      || weekText > currentPeriod.key
     ) {
       const next = new URLSearchParams(searchParams)
       next.delete('week')
@@ -90,6 +88,7 @@ function DataPage() {
 
   useEffect(() => {
     const controller = new AbortController()
+    const requestPeriod = weekPeriodFor(localDateFromKey(selectedWeek))
     let active = true
     setLoading(true)
     setError('')
@@ -99,7 +98,7 @@ function DataPage() {
     if (user?.isDemo) {
       setEntries(
         demoFoodEntries
-          .filter((entry) => entryIsInPeriod(entry, period))
+          .filter((entry) => entryIsInPeriod(entry, requestPeriod))
           .sort((left, right) => new Date(right.datetime) - new Date(left.datetime))
       )
       setLoading(false)
@@ -107,8 +106,8 @@ function DataPage() {
     }
 
     listMealsForPeriod({
-      start: period.start,
-      end: period.end,
+      start: requestPeriod.start,
+      end: requestPeriod.end,
       signal: controller.signal,
     })
       .then(({ entries: rows, pagination }) => {
@@ -130,7 +129,7 @@ function DataPage() {
       active = false
       controller.abort()
     }
-  }, [period.key, user?.isDemo])
+  }, [selectedWeek, user?.isDemo, handleUnauthorized])
 
   const handleDelete = async (entry) => {
     const confirmed = window.confirm(`Delete “${entry.food}” from your nutrition log?`)
@@ -229,7 +228,6 @@ function DataPage() {
   return (
     <main className="content-page">
       <div className="content-inner">
-        <Brand />
         <div className="data-page-heading">
           <div>
             <h1>Data</h1>

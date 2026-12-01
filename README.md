@@ -1,174 +1,53 @@
 # Nyx
 
-Nyx is an authenticated nutrition-tracking web application. It turns a plain-language meal description into structured calorie and protein estimates, lets the user review the result, and stores only entries the user chooses to log.
+Nyx brings habits, nutrition, and personal finance into one account. [Janus API](https://github.com/DonalGeraghty/janus-api) stores habits, check-ins, nutrition entries, account settings, and finance rules. It also reads the connected Google Sheet and calls the selected AI provider. Existing Janus accounts and records work in Nyx.
 
-The browser application is backed by [Janus API](https://github.com/DonalGeraghty/janus-api), which provides authentication, encrypted per-user AI-provider credential storage, meal analysis, and nutrition-entry persistence. The same Janus account, encrypted AI-provider credentials, and provider/model selection are shared with the sibling apps [Aether](https://github.com/DonalGeraghty/aether) (workouts) and [Minerva](https://github.com/DonalGeraghty/minerva) (flashcards). See [Overall architecture](#overall-architecture) below for how the four services fit together.
+| Area | Routes | Features |
+| --- | --- | --- |
+| Habits | `/habits`, `/habits/manage`, `/habits/calendar` | Today, habit management, streaks, and check-in history |
+| Nutrition | `/nutrition`, `/nutrition/data`, `/nutrition/charts` | Meal analysis, reviewed logging, weekly history, CSV export, and charts |
+| Finance | `/finance`, `/finance/ledger`, `/finance/rules`, `/finance/ask`, `/finance/guide` | Cash-flow dashboard, ledger, rules, read-only Ask, and workbook instructions |
+| Account | `/account` | Shared AI provider settings, habit timezone, workbook connection and import, sign-out, and account deletion |
 
-## Features
+The root opens the last area visited by the signed-in account on this browser and defaults to Nutrition. Private links stay on the requested route through sign-in. Legacy Nyx links for Data and Charts redirect to their new routes.
 
-- Account registration, sign-in, sign-out, and permanent account deletion
-- Development-only demo account with local sample data
-- Bring-your-own-key OpenAI, Mistral AI, and Claude (Anthropic) integrations
-- Per-user AI provider and model selection
-- AI-assisted meal analysis with structured, reviewable results
-- Manual creation, editing, and deletion of nutrition entries
-- Monday-to-Sunday nutrition history grouped by local day
-- Seven-day period navigation and full-history CSV export
-- Seven-day calorie and protein charts
+## Development
 
-## Architecture
-
-```text
-Browser
-  └─ Nyx (React/Vite)
-       └─ Janus API (Flask)
-            ├─ Firestore: users and nutrition entries
-            ├─ Cloud KMS: provider-key encryption
-            └─ OpenAI, Mistral AI, or Anthropic: structured meal analysis
-```
-
-Nyx is a standard web application. It does not register a service worker, provide an installable PWA shell, or maintain an offline nutrition cache or sync queue. (The `idb` dependency and `public/manifest.webmanifest` are unused legacy artifacts from a removed PWA/offline-sync feature.)
-
-Nyx never sends meal data or provider credentials directly from the browser to a model vendor. It communicates with Janus API over HTTPS and uses a bearer JWT for authenticated requests.
-
-## Tech stack
-
-- React 19
-- Vite 8
-- React Router
-- Recharts
-- Motion and OGL
-- Vitest and Testing Library tooling
-
-## Local development
-
-### Requirements
-
-- Node.js 22 or newer (Node.js 24 LTS recommended)
-- npm
-
-Install dependencies and start Vite:
-
-```bash
-npm install
-npm run dev
-```
-
-Vite prints the local URL when it starts. Development builds also expose a demo sign-in that uses sample data and does not contact Janus API.
-
-The API base URL is defined in [`src/config/api.js`](src/config/api.js) and defaults to the deployed Janus API. Copy `.env.example` to `.env` when running Janus API locally. Otherwise Nyx uses the deployed Janus API.
-
-## Commands
+Use the Node version from `.nvmrc` and install the locked dependencies with `npm ci`.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create a production build in `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run ESLint |
-| `npm test` | Run Vitest |
-| `npm run check` | Run ESLint and Vitest once and exit (used by CI) |
-| `npm run test:ui` | Open the Vitest UI |
-| `npm run test:coverage` | Run Vitest with coverage |
-| `npm run icons` | Regenerate the favicon, Apple touch icon, and UI icons from `artwork/Nyx-icon-source.png` |
+| `npm run dev` | Start Vite using `VITE_JANUS_API_URL` from the environment, or the configured Janus default |
+| `npm run dev:demo` | Start Vite on port 5173 and target the loopback Janus demo on port 5000 |
+| `npm run check` | Run ESLint and all Vitest tests |
+| `npm run build` | Build and verify the production bundle |
+| `npm run preview` | Serve the built bundle locally |
 
-Vitest and Testing Library cover nutrition utilities, AI settings and credential requests, provider selection, and model-backed error handling. The production build also verifies that development-only demo fixtures are absent and that public icon assets stay within their size budgets.
+For the full local demo, run `python run_demo.py` from the Janus repository, then `npm run dev:demo` here. Open **Local Janus demo** from the Nyx sign-in page. The demo has a synthetic finance workbook. Habit and nutrition changes are stored in the local demo process and reset when it restarts. External AI and Google Sheets calls are blocked in demo mode.
 
-## Application routes
+The Habits and Finance code lives in `src/features/habits` and `src/features/finance`. Nyx routes and the shared signed-in layout live in `src/App.jsx`. All three areas use the Janus client in `src/config/api.js` and the session in `src/context/AuthContext.jsx`. Finance keeps its working state in memory until the account signs out or the browser refreshes.
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Meal analysis and reviewed logging |
-| `/data` | Week-paginated, day-grouped nutrition-entry management and full-history CSV export |
-| `/charts` | Seven-day calorie and protein trends |
-| `/account` | AI provider/model profile, provider API keys, account details, and account deletion |
+## Janus API
 
-All application routes use the authenticated layout. Visitors without a valid session see the registration and sign-in screen.
+The frontend uses `/api/auth/*` and `/api/user/*` for account and provider settings, the habit and check-in routes for Habits, `/api/nutrition/*` for Nutrition, and `/api/finance/*` for Finance. Nyx sends bearer authentication to Janus. Janus validates and encrypts the provider keys and uses the selected provider for meal analysis and Ask.
 
-## Janus API integration
+The Nutrition Data page requests a single local Monday-to-Sunday period as UTC timestamps and uses the full-history endpoint option for CSV export. AI meal analysis is saved only after the user logs the reviewed result. Finance still requires a workbook shared with the Janus reader and approved for the account. Finance reports read the last successful import.
 
-Nyx uses these API groups:
+## Release and cutover
 
-- `/api/auth/*` for registration, login, session validation, and account deletion
-- `/api/user/ai-settings` for the selected provider/model and available provider metadata
-- `/api/user/ai-credentials/<provider>` for provider key status, replacement, and removal
-- `/api/nutrition/analyze` for structured meal estimates
-- `/api/nutrition/entries` for nutrition-entry CRUD
+The existing Nyx Cloud Run service serves the Vite build through nginx on port 8080. The GitHub workflow checks the application and redirect containers on pull requests and `codex/*` branch pushes. It deploys Nyx from `main` or `master` using the existing `GCP_WORKLOAD_IDENTITY_PROVIDER` or `GCP_SA_KEY` configuration. `VITE_JANUS_API_URL`, `GCP_SERVICE_ACCOUNT`, and `CLOUD_RUN_SERVICE_ACCOUNT` can override deployment defaults.
 
-The Data page requests only its selected Monday-to-Sunday period. Local week boundaries are converted to timezone-aware UTC instants before being sent as the entry list's inclusive `start` and exclusive `end` parameters. CSV export uses a separate `all=true` request so the download contains the complete nutrition history without changing the selected weekly view.
+1. Preview the branch locally. Before cutting over live traffic, verify an existing Janus account can open all three areas, switch areas without re-signing in, and sign out. Verify meal analysis and logging, habit creation and completion, and an approved workbook's import, dashboard, ledger, rules, and Ask.
+2. Deploy the unified Nyx revision. Verify its `/health` endpoint, direct routes, and account flow, and verify that the previous revision is available for rollback.
+3. Build the appropriate image from [deploy/legacy-redirect](deploy/legacy-redirect) for each old frontend and deploy it to that frontend's existing Cloud Run service with `NYX_ORIGIN` set to the canonical Nyx HTTPS origin. Deploy and verify a tagged revision before sending traffic to it.
+4. Check the original Aether URL opens Habits and the original Minerva URL opens Finance. Verify bookmarks for Minerva's ledger, rules, Ask, and guide, and both old Account URLs. Users moving from another origin sign in once on Nyx. Keep the existing Cloud Run revisions available for rollback before archiving the two original source repos.
 
-The JWT is stored in browser local storage under `dg_auth_token` and attached as an `Authorization: Bearer ...` header. Supplied OpenAI, Mistral AI, and Anthropic keys exist only in their individual component state while being submitted. Janus API authenticates and encrypts each key without generating model output; Nyx can retrieve only safe status metadata such as whether a key is configured and its last four characters. Keys can be configured before provider credit is added, while billing and spend-limit errors are reported when an AI request is made.
+The old hosts use temporary redirects so the cutover can be reversed. Roll back by routing traffic to the previous Cloud Run revision for the affected service.
 
-All three keys can remain configured independently. Janus API resolves the saved provider and model when processing meal analysis requests, so provider choice and credentials are never added to nutrition request bodies.
-
-Nutrition values are estimates. Analysis results are not persisted until the user selects **Log meal**.
-
-## Production deployment
-
-The production container builds the Vite application with Node 24 and serves it through nginx on port `8080`, including SPA fallback, immutable caching for hashed assets, and a `/health` endpoint.
+To exercise an old-host redirect locally, choose `aether` or `minerva` as `LEGACY_APP`.
 
 ```bash
-docker build -t nyx .
-docker run --rm -p 8080:8080 nyx
+docker build --build-arg LEGACY_APP=minerva -t nyx-minerva-redirect deploy/legacy-redirect
+docker run --rm -p 8088:8080 -e NYX_ORIGIN=https://nyx.example nyx-minerva-redirect
+curl -I http://localhost:8088/transactions
 ```
-
-The GitHub Actions workflow at [`.github/workflows/deploy-gcp.yml`](.github/workflows/deploy-gcp.yml) checks every pull request (`npm run check`) and, on pushes to `main`/`master` or a manual run, builds the container with the `VITE_JANUS_API_URL` build argument, pushes SHA and `latest` tags to the `nyx` Artifact Registry repository, deploys it to Cloud Run with startup and liveness probes against `/health`, and smoke-tests the deployed URL.
-
-Configure this repository before the first workflow run:
-
-- Preferred repository variable `GCP_WORKLOAD_IDENTITY_PROVIDER`: the full Google Workload Identity Provider resource name. When set, the workflow uses keyless GitHub OIDC authentication.
-- Optional repository variable `GCP_SERVICE_ACCOUNT`: the deployer service account used with Workload Identity Federation. It defaults to `nyx-github-deployer@donal-geraghty-home.iam.gserviceaccount.com`.
-- Fallback repository secret `GCP_SA_KEY`: a service-account JSON key. The workflow uses this only while `GCP_WORKLOAD_IDENTITY_PROVIDER` is unset — this is how the existing deployment already authenticates.
-- Optional repository variable `VITE_JANUS_API_URL`: defaults to the current deployed Janus API URL when omitted.
-- Optional repository variable `CLOUD_RUN_SERVICE_ACCOUNT`: a dedicated runtime identity such as `nyx-runtime@donal-geraghty-home.iam.gserviceaccount.com`. Until set, Cloud Run retains its current runtime identity.
-
-Nginx serves `index.html` with no-cache headers while keeping fingerprinted static assets immutable.
-
-## Project structure
-
-```text
-.
-├── public/                 # Website branding assets
-├── src/
-│   ├── components/         # Shared UI and visual components
-│   ├── config/             # Janus API configuration
-│   ├── context/            # Authentication state
-│   ├── data/               # Development demo data
-│   ├── pages/              # Route-level screens
-│   ├── services/           # Credential and nutrition API clients
-│   ├── utils/              # CSV and nutrition helpers
-│   ├── App.jsx             # Routing and authenticated layout
-│   ├── main.jsx            # React entry point
-│   └── styles.css          # Global application styles
-├── index.html
-├── package.json
-└── vite.config.js
-```
-
-## Related projects
-
-- [Janus API](https://github.com/DonalGeraghty/janus-api) — Flask API for authentication, encrypted AI-provider credentials, model routing, and nutrition/workout/flashcard data
-- [Aether](https://github.com/DonalGeraghty/aether) — sibling frontend for workout tracking
-- [Minerva](https://github.com/DonalGeraghty/minerva) — sibling frontend for AI-assisted flashcards
-
-## Overall architecture
-
-Nyx is one of three independently deployed React/Vite frontends built around a single shared backend, [Janus API](https://github.com/DonalGeraghty/janus-api). All four services run as separate Cloud Run services in the same Google Cloud project (`donal-geraghty-home`, region `europe-west1`).
-
-```text
-Aether (React/Vite, Cloud Run)   ─┐
-Minerva (React/Vite, Cloud Run)  ─┼─▶ Janus API (Flask, Cloud Run) ─┬─▶ Firestore
-Nyx (React/Vite, Cloud Run)      ─┘                                 │     (users, credentials, nutrition,
-                                                                     │      workouts, flashcards)
-                                                                     ├─▶ Cloud KMS
-                                                                     │     (encrypts each user's provider key)
-                                                                     ├─▶ OpenAI / Mistral AI / Anthropic
-                                                                     │     (called with the user's own key)
-                                                                     └─▶ Cloud Scheduler
-                                                                           (Web Push reminders, every 5 minutes)
-```
-
-- All three frontends build the same way: a Node build stage produces a Vite bundle, served by an `nginx:alpine` container on port `8080` with SPA fallback and immutable asset caching. Each commits its own `Dockerfile`/`nginx.conf` and has its own Artifact Registry repository and its own `deploy-gcp.yml` workflow that builds, pushes, and runs `gcloud run deploy`, preferring Workload Identity Federation with a `GCP_SA_KEY` secret as a fallback.
-- Janus API deploys differently: it builds directly from source with `gcloud run deploy --source .`, so it has no Artifact Registry step and authenticates with a static `GCP_SA_KEY` secret rather than the Workload Identity Federation the three frontends prefer.
-- Nyx points at Janus API via the `VITE_JANUS_API_URL` build argument (see "Local development" above). Because Aether and Minerva point at the same Janus API deployment and Firestore project, a single account's login session, encrypted AI-provider keys, and selected provider/model are shared across all three apps — only each app's own nutrition, workout, or flashcard data stays separate.
-- Nyx calls Janus API's `/api/nutrition/*` endpoints plus the shared `/api/auth/*` and `/api/user/*` endpoints for account and AI-credential management. Aether and Minerva call their own equivalent endpoints on the same backend.

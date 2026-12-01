@@ -1,13 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import Brand from '../components/Brand'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { analyzeMeal, logMeal } from '../services/nutrition'
 import { aiRequestError } from '../utils/aiErrors'
 
 function NyxHome() {
-  const navigate = useNavigate()
-  const { logout } = useAuth()
+  const { user, logout } = useAuth()
+  const demo = user?.isDemo || user?.isJanusDemo
   const [message, setMessage] = useState('')
   const [sourceMessage, setSourceMessage] = useState('')
   const [analysis, setAnalysis] = useState(null)
@@ -20,7 +19,6 @@ function NyxHome() {
   const handleUnauthorized = (requestError) => {
     if (requestError.status !== 401) return false
     logout()
-    navigate('/', { replace: true })
     return true
   }
 
@@ -86,7 +84,6 @@ function NyxHome() {
   return (
     <main className="hub-page nyx-home">
       <div className="hub-inner">
-        <Brand />
         <header className="food-log-hero">
           <p className="home-eyebrow">Natural language nutrition record</p>
           <h1 className="hub-title">Food log.</h1>
@@ -96,7 +93,7 @@ function NyxHome() {
           </p>
         </header>
 
-        <form className="message-composer" onSubmit={handleSubmit}>
+        {demo ? <p>Meal analysis is unavailable in the demo. <Link to="/nutrition/data">Open your food log</Link>.</p> : <form className="message-composer" onSubmit={handleSubmit}>
           <label htmlFor="message">Tell Nyx about your meal</label>
           <textarea
             id="message"
@@ -120,7 +117,7 @@ function NyxHome() {
               <span aria-hidden="true">→</span>
             </button>
           </div>
-        </form>
+        </form>}
 
         {error && (
           <div className="message-error" role="alert">

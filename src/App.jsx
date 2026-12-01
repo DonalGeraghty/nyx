@@ -1,95 +1,142 @@
-import React from 'react'
-import {
-  BrowserRouter as Router,
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import AmbientBackground from './components/AmbientBackground'
-import Dock from './components/Dock'
-import AccountPage from './pages/AccountPage'
-import DataPage from './pages/DataPage'
 import LoginSplash from './pages/LoginSplash'
 import NyxHome from './pages/NyxHome'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { TabSessionProvider } from './features/finance/context/TabSessionContext'
+import './features/finance/finance.css'
 
-const ChartsPage = React.lazy(() => import('./pages/ChartsPage'))
+const DataPage = lazy(() => import('./pages/DataPage'))
+const ChartsPage = lazy(() => import('./pages/ChartsPage'))
+const AccountPage = lazy(() => import('./pages/AccountPage'))
+const Habits = lazy(() => import('./features/habits/Habits'))
+const DashboardPage = lazy(() => import('./features/finance/pages/DashboardPage'))
+const TransactionsPage = lazy(() => import('./features/finance/pages/TransactionsPage'))
+const RulesPage = lazy(() => import('./features/finance/pages/RulesPage'))
+const AskPage = lazy(() => import('./features/finance/pages/AskPage'))
+const InstructionsPage = lazy(() => import('./features/finance/pages/InstructionsPage'))
 
-function AppDock() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const { logout } = useAuth()
+const areas = [
+  { path: '/habits', label: 'Habits', pages: [['', 'Today'], ['/manage', 'Manage'], ['/calendar', 'Calendar']] },
+  { path: '/nutrition', label: 'Nutrition', pages: [['', 'Food log'], ['/data', 'Data'], ['/charts', 'Charts']] },
+  { path: '/finance', label: 'Finance', pages: [['', 'Dashboard'], ['/ledger', 'Ledger'], ['/rules', 'Rules'], ['/ask', 'Ask'], ['/guide', 'Guide']] },
+]
 
-  const goTo = (path) => {
-    navigate(path)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
+const legacyRoutes = {
+  '/data': '/nutrition/data',
+  '/charts': '/nutrition/charts',
+  '/recommendations': '/nutrition',
+  '/transactions': '/finance/ledger',
+  '/rules': '/finance/rules',
+  '/ask': '/finance/ask',
+  '/instructions': '/finance/guide',
+  '/budget': '/finance',
+}
 
-  const items = [
-    { label: 'Home', icon: <span aria-hidden="true">⌂</span>, onClick: () => goTo('/'), current: location.pathname === '/' },
-    { label: 'Data', icon: <span aria-hidden="true">≡</span>, onClick: () => goTo('/data'), current: location.pathname === '/data' },
-    { label: 'Charts', icon: <span aria-hidden="true">▥</span>, onClick: () => goTo('/charts'), current: location.pathname === '/charts' },
-    { label: 'Account', icon: <span aria-hidden="true">●</span>, onClick: () => goTo('/account'), current: location.pathname === '/account' },
-    { label: 'Log out', icon: <span aria-hidden="true">↪</span>, onClick: logout, testId: 'nav-sign-out' },
-  ]
+function areaFor(pathname) {
+  return areas.find(({ path }) => pathname === path || pathname.startsWith(path + '/'))
+}
 
-  return <Dock items={items} />
+function accountAreaKey(accountId) {
+  return 'nyx:last-area:' + accountId
+}
+
+function ResumeArea() {
+  const { user } = useAuth()
+  let saved
+  try { saved = localStorage.getItem(accountAreaKey(user.accountId)) } catch { /* Storage is optional. */ }
+  return <Navigate to={areas.some(({ path }) => path === saved) ? saved : '/nutrition'} replace />
+}
+
+function LegacyRedirect({ to }) {
+  const { search, hash } = useLocation()
+  return <Navigate to={{ pathname: to, search, hash }} replace />
+}
+
+function AppNavigation({ accountId }) {
+  const { pathname } = useLocation()
+  const area = areaFor(pathname)
+  useEffect(() => {
+    if (area?.pages.some(([suffix]) => area.path + suffix === pathname)) {
+      try { localStorage.setItem(accountAreaKey(accountId), area.path) } catch { /* Storage is optional. */ }
+    }
+    if (pathname !== '/' && !legacyRoutes[pathname] && area?.path !== '/finance') window.scrollTo(0, 0)
+  }, [accountId, area, pathname])
+
+  return <header className="workspace-header">
+    <div className="workspace-header-main">
+      <NavLink className="workspace-brand" to="/" aria-label="Nyx home">
+        <img src="/icons/nyx-192.png" alt="" width="34" height="34" />
+        <span>Nyx</span>
+      </NavLink>
+      <nav className="workspace-areas" aria-label="Primary navigation">
+        {areas.map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
+        <NavLink to="/account">Account</NavLink>
+      </nav>
+    </div>
+    {area && <nav className="workspace-pages" aria-label={area.label + ' navigation'}>
+      {area.pages.map(([suffix, label]) => <NavLink key={suffix} to={area.path + suffix} end>{label}</NavLink>)}
+    </nav>}
+  </header>
+}
+
+function AccountWorkspace({ accountId }) {
+  return <TabSessionProvider key={accountId}>
+    <div className="app">
+      <AmbientBackground />
+      <AppNavigation accountId={accountId} />
+      <Suspense fallback={<div className="page-loading" role="status">Loading page&hellip;</div>}>
+        <Outlet />
+      </Suspense>
+    </div>
+  </TabSessionProvider>
 }
 
 function ProtectedLayout() {
   const { user, loading } = useAuth()
-
-  if (loading) {
-    return (
-      <div className="auth-loading" role="status" aria-live="polite">
-        <p>Loading…</p>
-      </div>
-    )
-  }
-
+  if (loading) return <div className="auth-loading" role="status">Restoring your session&hellip;</div>
   if (!user) return <LoginSplash />
-
-  return (
-    <div className="app">
-      <AmbientBackground />
-      <AppDock />
-      <Outlet />
-    </div>
-  )
+  return <AccountWorkspace key={user.accountId} accountId={user.accountId} />
 }
 
-function AppRoutes() {
-  return (
-    <Routes>
-      <Route element={<ProtectedLayout />}>
-        <Route path="/" element={<NyxHome />} />
-        <Route path="/data" element={<DataPage />} />
-        <Route
-          path="/charts"
-          element={(
-            <React.Suspense fallback={<div className="page-loading">Loading charts…</div>}>
-              <ChartsPage />
-            </React.Suspense>
-          )}
-        />
-        <Route path="/account" element={<AccountPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
-  )
+function FinanceLayout() {
+  const { user } = useAuth()
+  if (user.isDemo) return <main className="content-page"><div className="content-inner">
+    <h1>Finance</h1>
+    <p>Sign in with a Janus account, or start the local Janus demo to explore Finance.</p>
+  </div></main>
+  return <div className="feature-finance"><Outlet /></div>
 }
 
-function App() {
-  return (
-    <AuthProvider>
-      <Router>
-        <AppRoutes />
-      </Router>
-    </AuthProvider>
-  )
+export default function App() {
+  return <AuthProvider>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<ProtectedLayout />}>
+          <Route index element={<ResumeArea />} />
+          <Route path="nutrition">
+            <Route index element={<NyxHome />} />
+            <Route path="data" element={<DataPage />} />
+            <Route path="charts" element={<ChartsPage />} />
+          </Route>
+          <Route path="habits" element={<Habits />}>
+            <Route index element={null} />
+            <Route path="manage" element={null} />
+            <Route path="calendar" element={null} />
+          </Route>
+          <Route path="finance" element={<FinanceLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="ledger" element={<TransactionsPage />} />
+            <Route path="rules" element={<RulesPage />} />
+            <Route path="ask" element={<AskPage />} />
+            <Route path="guide" element={<InstructionsPage />} />
+          </Route>
+          <Route path="account" element={<AccountPage />} />
+          {Object.entries(legacyRoutes).map(([path, to]) => <Route key={path} path={path} element={<LegacyRedirect to={to} />} />)}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  </AuthProvider>
 }
-
-export default App
