@@ -287,6 +287,7 @@ export default function RulesPage() {
           <div className="rules-import-summary" aria-label="CSV import preview">
             <p className="settings-kicker">Preview of {importName}</p>
             <p>{preview.changes.length} row(s): {preview.changes.filter((c) => c.change === 'create').length} to create, {preview.changes.filter((c) => c.change === 'update').length} to update, {preview.changes.filter((c) => c.change === 'unchanged').length} unchanged. {preview.held.length} held for review. {preview.conflicts.length} conflict group(s). New rule-set version would be {preview.would_be_version}.</p>
+            {preview.held.length > 0 && <p>Held rules are imported for review, not activated. Correct unsupported actions before enabling them.</p>}
             {preview.held.length > 0 && <ul>{preview.held.map((item) => <li key={item.rule_id}>{item.rule_id}: {item.reason}</li>)}</ul>}
             {preview.conflicts.length > 0 && <ul>{preview.conflicts.map((conflict) => <li key={conflict.rule_ids.join(',')}>Conflict on {conflict.field} {conflict.operator} {conflict.value}: {conflict.rule_ids.join(', ')}</li>)}</ul>}
             {previewChanged && <p role="status">The rule set has changed since this preview. Review the saved CSV again before importing.</p>}
@@ -340,7 +341,7 @@ export default function RulesPage() {
                   <td><span className={`rules-badge is-${rule.status}`}>{rule.status}</span><div className="rules-row-actions">
                     <button className="secondary-button" type="button" onClick={() => startEdit(rule)} disabled={busy || rule.status === 'deleted'}>Edit</button>
                     {rule.status !== 'deleted' && (
-                      <button className="secondary-button" type="button" onClick={() => toggleStatus(rule)} disabled={busy}>{rule.status === 'active' ? 'Disable' : 'Enable'}</button>
+                      <button className="secondary-button" type="button" onClick={() => toggleStatus(rule)} disabled={busy || (rule.status !== 'active' && !RULE_ACTIONS.includes(rule.action))} title={rule.status !== 'active' && !RULE_ACTIONS.includes(rule.action) ? 'Edit the unsupported action before enabling this rule' : undefined}>{rule.status === 'active' ? 'Disable' : 'Enable'}</button>
                     )}
                     <button className="secondary-button rules-delete" type="button" onClick={() => removeRule(rule)} disabled={busy || rule.status === 'deleted'}>Delete</button>
                   </div></td>
@@ -365,7 +366,8 @@ export default function RulesPage() {
             <Select label="Field" value={form.field} onChange={setField('field')} options={RULE_FIELDS} />
             <Select label="Operator" value={form.operator} onChange={setField('operator')} options={RULE_OPERATORS} />
             <label>Value<input value={form.value} onChange={(event) => setField('value')(event.target.value)} maxLength={500} placeholder="empty for 'always'; use | for 'in'" /></label>
-            </div></fieldset><fieldset disabled={busy}><legend>03 · Apply this action</legend><div className="rule-form-grid"><Select label="Action" value={form.action} onChange={setField('action')} options={RULE_ACTIONS} />
+            </div></fieldset><fieldset disabled={busy}><legend>03 · Apply this action</legend><div className="rule-form-grid"><Select label="Action" value={form.action} onChange={setField('action')} options={RULE_ACTIONS.includes(form.action) ? RULE_ACTIONS : [form.action, ...RULE_ACTIONS]} />
+            {!RULE_ACTIONS.includes(form.action) && <p className="rules-review-reason">Replace the unsupported action with a supported action before saving.</p>}
             <label>Action value<input value={form.action_value} onChange={(event) => setField('action_value')(event.target.value)} maxLength={500} /></label>
             </div></fieldset><fieldset disabled={busy}><legend>04 · Notes & provenance</legend><div className="rule-form-grid">
             <label>Source section<input value={form.source_section} onChange={(event) => setField('source_section')(event.target.value)} maxLength={200} /></label>
