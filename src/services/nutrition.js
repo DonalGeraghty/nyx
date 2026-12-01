@@ -42,15 +42,6 @@ export function isNetworkError(error) {
     || (!error?.status && error?.name !== 'AbortError')
 }
 
-export async function recommendMeals(context) {
-  const data = await nutritionRequest(API_ENDPOINTS.NUTRITION_RECOMMEND, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(context),
-  })
-  return data.recommendation
-}
-
 export async function logMeal(
   items,
   sourceMessage,
