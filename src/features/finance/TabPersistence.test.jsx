@@ -5,6 +5,7 @@ import App from '../../App.jsx'
 import * as finance from './services/finance.js'
 import { getFinanceConnection } from './services/financeConnection.js'
 import * as rulesApi from './services/financeRules.js'
+import { ApiError } from './services/request.js'
 
 const { auth } = vi.hoisted(() => ({ auth: { user: { accountId: 'one' }, loading: false } }))
 vi.mock('../../context/AuthContext.jsx', () => ({
@@ -13,7 +14,7 @@ vi.mock('../../context/AuthContext.jsx', () => ({
   localJanusDemoEnabled: false,
 }))
 vi.mock('../../pages/AccountPage.jsx', () => ({ default: () => <p>Account settings</p> }))
-vi.mock('./services/finance.js', async (original) => ({ ...await original(), financeChat: vi.fn(), getSummary: vi.fn(), getCashflow: vi.fn(), getSyncStatus: vi.fn(), getCashflowBreakdown: vi.fn(), getTransactions: vi.fn() }))
+vi.mock('./services/finance.js', async (original) => ({ ...await original(), financeChat: vi.fn(), getSummary: vi.fn(), getCashflow: vi.fn(), getSyncStatus: vi.fn(), getCashflowBreakdown: vi.fn(), getTransactions: vi.fn(), syncNow: vi.fn() }))
 vi.mock('./services/financeConnection.js', async (original) => ({ ...await original(), getFinanceConnection: vi.fn() }))
 vi.mock('./services/financeRules.js', async (original) => ({ ...await original(), listFinanceRules: vi.fn(), updateFinanceRule: vi.fn(), previewRulesImport: vi.fn(), commitRulesImport: vi.fn() }))
 const META = { snapshot_id: 'snapshot-one', rule_set_version: 1, fetched_at: '2026-11-25T10:00:00Z', provider: 'openai', model: 'example', coverage: { months: ['2026-10', '2026-11'] }, warnings: [] }
@@ -52,6 +53,52 @@ it('puts Ask first and opens the Sheets connection from Finance', async () => {
   expect(await screen.findByRole('heading', { name: 'Google Sheets' })).toBeVisible()
   expect(nav('Sheets')).toHaveAttribute('aria-current', 'page')
   expect(getFinanceConnection).toHaveBeenCalledOnce()
+})
+
+it('keeps Dashboard data visible through refresh, a view reload, and a failed refresh', async () => {
+  const user = userEvent.setup()
+  open('/finance')
+  const chart = () => screen.getByRole('group', { name: 'Monthly net cash flow waterfall' })
+  await screen.findByRole('group', { name: 'Monthly net cash flow waterfall' })
+  const syncing = deferred()
+  finance.syncNow.mockReturnValueOnce(syncing.promise)
+  await user.click(screen.getByRole('button', { name: 'Refresh data' }))
+  await screen.findByText('Refreshing from Google Sheets…')
+  expect(chart()).toBeVisible()
+  const disabledRefresh = screen.getByRole('button', { name: 'Refreshing finance data' })
+  await user.click(disabledRefresh)
+  expect(finance.syncNow).toHaveBeenCalledOnce()
+
+  const loading = deferred()
+  const next = { ...META, snapshot_id: 'snapshot-two' }
+  finance.getSummary.mockReturnValueOnce(loading.promise)
+  finance.getCashflow.mockResolvedValue({ meta: next, cashflow: [{ month: '2026-11', net: '400.00' }] })
+  finance.getSyncStatus.mockResolvedValue({ sync: { snapshot_id: next.snapshot_id } })
+  await act(async () => syncing.resolve({ sync: next }))
+  await screen.findByText('Updating this view…')
+  expect(chart()).toBeVisible()
+  await act(async () => loading.resolve({ meta: next, summary: { adjusted_totals: { net: '400.00' }, gaps: [] } }))
+  expect(screen.getByRole('heading', { name: /400\.00/ })).toBeVisible()
+  expect(screen.queryByText('Updating this view…')).not.toBeInTheDocument()
+
+  finance.syncNow.mockRejectedValueOnce(new ApiError('Workbook unavailable', 502, 'sheets_unavailable'))
+  await user.click(screen.getByRole('button', { name: 'Refresh data' }))
+  expect(await screen.findByText('Refresh failed. Showing your last import.')).toBeVisible()
+  expect(screen.getByRole('heading', { name: /400\.00/ })).toBeVisible()
+})
+
+it('refreshes an empty Ledger in place and offers connection setup for a disconnected workbook', async () => {
+  const user = userEvent.setup()
+  finance.getTransactions.mockRejectedValueOnce(new ApiError('Server sync instructions', 409, 'sync_required'))
+  open('/finance/ledger')
+  const getData = await screen.findByRole('button', { name: 'Get data' })
+  expect(screen.queryByText('Server sync instructions')).not.toBeInTheDocument()
+  finance.syncNow.mockResolvedValueOnce({ sync: META })
+  await user.click(getData)
+  expect(await screen.findByText('T-0')).toBeVisible()
+  finance.syncNow.mockRejectedValueOnce(new ApiError('Connect first', 403, 'finance_not_connected'))
+  await user.click(screen.getByRole('button', { name: 'Refresh data' }))
+  expect(await screen.findByRole('link', { name: 'Connect Google Sheet' })).toHaveAttribute('href', '/finance/sheets')
 })
 
 it('retains a conversation and unfinished question across tab changes', async () => {

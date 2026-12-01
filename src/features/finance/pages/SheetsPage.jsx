@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../context/AuthContext.jsx'
 import { deleteFinanceConnection, getFinanceConnection, saveFinanceConnection } from '../services/financeConnection.js'
-import { getSyncStatus, syncNow } from '../services/finance.js'
+import { getSyncStatus } from '../services/finance.js'
+import { useFinanceRefresh } from '../hooks/useFinanceRefresh.js'
+import { FinanceRefreshNotice } from '../components/FinanceRefresh.jsx'
 import { Link } from 'react-router-dom'
 import './SheetsPage.css'
 
@@ -11,8 +13,10 @@ export default function SheetsPage() {
   const [workbookId, setWorkbookId] = useState('')
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState(null)
-  const [sync, setSync] = useState(null)
-  const [importing, setImporting] = useState(false)
+  const [initialSync, setSync] = useState(null)
+  const refresh = useFinanceRefresh()
+  const importing = refresh.phase === 'working'
+  const sync = refresh.sync || initialSync
   const [reload, setReload] = useState(0)
   const pending = useRef(null)
 
@@ -43,14 +47,11 @@ export default function SheetsPage() {
   }, [user?.accountId, user?.isJanusDemo, logout, reload])
 
   async function importData(signal) {
-    setImporting(true)
-    setMessage({ text: 'Importing transactions from your workbook…' })
-    try {
-      const result = await syncNow(signal)
-      if (signal.aborted) return
-      setSync({ ...result.sync, last_success_at: result.sync.fetched_at, sync_required: false })
-      setMessage({ text: `Import complete: ${result.sync.row_count} transactions imported.` })
-    } finally { if (!signal.aborted) setImporting(false) }
+    setMessage(null)
+    const result = await refresh.refresh()
+    if (signal.aborted || !result) return
+    if (result.error) throw result.error
+    setMessage({ text: `Import complete: ${result.sync.row_count} transactions imported.` })
   }
 
   async function retryImport() {
@@ -72,10 +73,12 @@ export default function SheetsPage() {
 
   async function change(event, remove = false) {
     event.preventDefault()
+    if (importing) return
     if (remove && !window.confirm('Disconnect Google Sheets and clear imported data? Your rules are retained. To revoke Google access too, remove the reader email from the Sheet’s sharing settings.')) return
     pending.current?.abort()
     const controller = new AbortController()
     pending.current = controller
+    refresh.setConnectionBusy(true)
     setBusy(true)
     setMessage(null)
     let saved = false
@@ -86,6 +89,8 @@ export default function SheetsPage() {
       if (!controller.signal.aborted) {
         setConnection(result.connection)
         setSync(null)
+        refresh.clearRefresh()
+        refresh.setConnectionBusy(false)
         if (remove) setMessage({ text: 'Google Sheets disconnected. Saved rules are retained.' })
         else {
           saved = true
@@ -96,7 +101,10 @@ export default function SheetsPage() {
       if (controller.signal.aborted) return
       if (error.status === 401) logout()
       else setMessage({ error: true, text: saved ? `Workbook connected, but data import failed. ${error.message} Retry the import below.` : error.message })
-    } finally { if (!controller.signal.aborted) setBusy(false) }
+    } finally {
+      refresh.setConnectionBusy(false)
+      if (!controller.signal.aborted) setBusy(false)
+    }
   }
 
   async function copyReader() {
@@ -116,7 +124,7 @@ export default function SheetsPage() {
 
   let importStatus = 'Import needed'
   if (importing) importStatus = 'Import in progress'
-  else if (savedImport) importStatus = sync.stale ? 'Saved import · refresh needed' : 'Data imported'
+  else if (savedImport) importStatus = sync.stale || refresh.phase === 'error' ? 'Saved import · refresh needed' : 'Data imported'
 
   return (
     <main className="page">
@@ -141,16 +149,18 @@ export default function SheetsPage() {
             )}
             <form onSubmit={change}>
               <label htmlFor="finance-workbook-id">Spreadsheet link or ID</label>
-              <input id="finance-workbook-id" type="text" autoComplete="off" maxLength={2048} value={workbookId} onChange={(event) => setWorkbookId(event.target.value)} disabled={busy} placeholder="https://docs.google.com/spreadsheets/d/…" required />
+              <input id="finance-workbook-id" type="text" autoComplete="off" maxLength={2048} value={workbookId} onChange={(event) => setWorkbookId(event.target.value)} disabled={busy || importing} placeholder="https://docs.google.com/spreadsheets/d/…" required />
               <div className="form-actions">
-                <button className="primary-button" disabled={busy || !workbookId.trim() || !connection?.service_account_ready}>{importing ? 'Importing data…' : 'Connect and import'}</button>
-                {connection?.connected && <button className="secondary-button" type="button" disabled={busy} onClick={(event) => change(event, true)}>Disconnect</button>}
+                <button className="primary-button" disabled={busy || importing || !workbookId.trim() || !connection?.service_account_ready}>{importing ? 'Importing data…' : 'Connect and import'}</button>
+                {connection?.connected && <button className="secondary-button" type="button" disabled={busy || importing} onClick={(event) => change(event, true)}>Disconnect</button>}
                 {!connection && !busy && <button className="secondary-button" type="button" onClick={() => setReload((value) => value + 1)}>Retry connection status</button>}
               </div>
             </form>
           </>
         )}
-        {message && <p className={`settings-message${message.error ? ' is-error' : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
+        {importing || (!message && !busy)
+          ? <FinanceRefreshNotice state={refresh} hasData={savedImport} />
+          : message && <p className={`settings-message${message.error ? ' is-error' : ''}`} role={message.error ? 'alert' : 'status'}>{message.text}</p>}
         {connection?.connected && (
           <div className="finance-import-status" aria-label="Data import status">
             <h2>{importStatus}</h2>
@@ -162,7 +172,7 @@ export default function SheetsPage() {
             ) : <p>{importing ? 'Reading your Sheet. Completion will be confirmed here.' : 'Import your workbook before reviewing the ledger.'}</p>}
             {sync?.warnings?.length > 0 && <p>{sync.warnings.length} import warning(s). Review the dashboard’s data-quality details.</p>}
             <div className="form-actions">
-              <button className="secondary-button" type="button" onClick={retryImport} disabled={busy}>{importing ? 'Importing…' : savedImport ? 'Import latest data' : 'Import data'}</button>
+              <button className="secondary-button" type="button" onClick={retryImport} disabled={busy || importing}>{importing ? 'Importing…' : savedImport ? 'Import latest data' : 'Import data'}</button>
               <Link className="secondary-button" to="/finance/rules">Manage rules</Link>
               <Link className="secondary-button" to="/finance/ledger">View ledger</Link>
             </div>

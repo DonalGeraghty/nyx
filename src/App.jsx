@@ -6,6 +6,8 @@ import LoginSplash from './pages/LoginSplash'
 import NyxHome from './pages/NyxHome'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { TabSessionProvider } from './features/finance/context/TabSessionContext'
+import { FinanceRefreshButton, FinanceRefreshNotice } from './features/finance/components/FinanceRefresh'
+import { useFinanceRefresh } from './features/finance/hooks/useFinanceRefresh'
 import './features/finance/finance.css'
 
 const DataPage = lazy(() => import('./pages/DataPage'))
@@ -57,6 +59,7 @@ function LegacyRedirect({ to }) {
 }
 
 function AppNavigation({ accountId }) {
+  const { user } = useAuth()
   const { pathname } = useLocation()
   const area = areaFor(pathname)
   useEffect(() => {
@@ -66,6 +69,8 @@ function AppNavigation({ accountId }) {
     if (pathname !== '/' && !legacyRoutes[pathname] && area?.path !== '/finance') window.scrollTo(0, 0)
   }, [accountId, area, pathname])
 
+  const links = area?.pages.map(([suffix, label]) => <NavLink key={suffix} to={area.path + suffix} end>{label}</NavLink>)
+  const financeToolbar = area?.path === '/finance' && !user?.isDemo
   return <header className="workspace-header">
     <div className="workspace-header-main">
       <NavLink className="workspace-brand" to="/" aria-label="Nyx home">
@@ -87,8 +92,8 @@ function AppNavigation({ accountId }) {
         </NavLink>
       </nav>
     </div>
-    {area && <nav className="workspace-pages" aria-label={area.label + ' navigation'}>
-      {area.pages.map(([suffix, label]) => <NavLink key={suffix} to={area.path + suffix} end>{label}</NavLink>)}
+    {area && <nav className={`workspace-pages${financeToolbar ? ' workspace-finance-pages' : ''}`} aria-label={area.label + ' navigation'}>
+      {financeToolbar ? <><div className="workspace-finance-links">{links}</div><FinanceRefreshButton /></> : links}
     </nav>}
   </header>
 }
@@ -114,11 +119,17 @@ function ProtectedLayout() {
 
 function FinanceLayout() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+  const refresh = useFinanceRefresh()
   if (user.isDemo) return <main className="content-page"><div className="content-inner">
     <h1>Finance</h1>
     <p>Sign in with a Janus account, or start the local Janus demo to explore Finance.</p>
   </div></main>
-  return <div className="feature-finance"><Outlet /></div>
+  const showStatus = /^\/finance\/(guide|rules)\/?$/.test(pathname) && ['working', 'error'].includes(refresh.phase)
+  return <div className="feature-finance">
+    {showStatus && <div className="finance-refresh-global"><FinanceRefreshNotice state={refresh} hasData={Boolean(refresh.sync)} /></div>}
+    <Outlet />
+  </div>
 }
 
 export default function App() {

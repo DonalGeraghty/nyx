@@ -1,7 +1,9 @@
 import { useTabState, useTabScroll } from '../context/TabSessionContext.jsx'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import PeriodPicker from '../components/PeriodPicker.jsx'
+import { FinanceRefreshNotice } from '../components/FinanceRefresh.jsx'
+import { isWorkbookConnectionError, useFinanceRefresh } from '../hooks/useFinanceRefresh.js'
 import { getTransactions } from '../services/finance.js'
 import { eur, monthLabel } from '../lib/finance.js'
 
@@ -28,6 +30,9 @@ export default function TransactionsPage() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const refresh = useFinanceRefresh()
+  const { version } = refresh
+  const viewKey = JSON.stringify([period, start, end, month, type, category, merchant, search, sort, order, offset])
 
   useTabScroll(`ledger${location.search}`, !loading)
   const load = useCallback(async (signal) => {
@@ -36,7 +41,7 @@ export default function TransactionsPage() {
     try {
       const result = await getTransactions(
         { period, start, end, month, type, category, merchant, search, sort, order, limit, offset }, signal)
-      if (!signal.aborted) setData(result)
+      if (!signal.aborted) setData({ ...result, viewKey, version })
     } catch (requestError) {
       if (!signal.aborted && requestError.name !== 'AbortError') {
         setError({ message: requestError.message || 'Could not load transactions', code: requestError.code })
@@ -44,7 +49,7 @@ export default function TransactionsPage() {
     } finally {
       if (!signal.aborted) setLoading(false)
     }
-  }, [period, start, end, month, type, category, merchant, search, sort, order, offset])
+  }, [period, start, end, month, type, category, merchant, search, sort, order, offset, version, viewKey])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -55,6 +60,10 @@ export default function TransactionsPage() {
   const changeFilter = (setter) => (value) => { setter(value); setOffset(0) }
   const filter = (setter) => (event) => changeFilter(setter)(event.target.value)
   const months = data?.meta?.coverage?.months || []
+  const updating = version > 0 && data?.version !== version && loading
+  const ready = data?.viewKey === viewKey && (!loading || updating) && !isWorkbookConnectionError(error?.code)
+  const needsData = error?.code === 'sync_required'
+  const showError = error && !needsData && !isWorkbookConnectionError(error.code)
 
   return (
     <main className="page finance-page">
@@ -91,13 +100,15 @@ export default function TransactionsPage() {
             </select>
           </label>
         </div>
-        {error && (
+        <FinanceRefreshNotice state={refresh} needsData={needsData} hasData={Boolean(data || refresh.sync)}
+          updating={updating} connectionCode={error?.code} />
+        {showError && (
           <p className="settings-message is-error" role="alert">
             {error.message}
-            {['finance_not_connected', 'sync_required'].includes(error.code) && <> <Link to="/finance/sheets">Open Sheets</Link></>}
           </p>
         )}
-        {loading ? <p role="status">Loading transactions…</p> : !error && data && (
+        {loading && !updating && <p role="status">Loading transactions…</p>}
+        {ready && (
           <>
             <div className="finance-table-scroll" data-tab-scroll="ledger" role="region" aria-label="Ledger transactions, scroll horizontally for more columns" tabIndex={0}><table className="finance-table">
               <caption>{data.total} matching rows · snapshot {data.meta.snapshot_id?.slice(0, 8)}… · rule set v{data.meta.rule_set_version}</caption>

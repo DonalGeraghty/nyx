@@ -10,6 +10,10 @@ function createSession() {
     requests: {},
     positions: new Map(),
     activate() { this.active = true },
+    setRequest(key, request) {
+      if (request) this.requests[key] = request
+      else delete this.requests[key]
+    },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     get(key, initial) { return values.has(key) ? values.get(key) : initial },
     set(key, update, initial) {

@@ -40,7 +40,7 @@ describe('Dashboard waterfall', () => {
     finance.getSyncStatus.mockResolvedValue({ sync: { ...STATUS.sync, stale: true } })
     finance.getSummary.mockResolvedValue({ ...SUMMARY, summary: { ...SUMMARY.summary, gaps: ['2026-09'] } })
     renderPage()
-    expect(await screen.findByText(/Showing saved data/)).toBeInTheDocument()
+    expect(await screen.findByText('Showing your last import. The latest refresh failed.')).toBeInTheDocument()
     expect(screen.getByText(/These are gaps, not zero activity/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Sep 2026:/ })).not.toBeInTheDocument()
   })
