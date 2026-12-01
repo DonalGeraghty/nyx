@@ -96,6 +96,21 @@ describe('AISettings', () => {
     deleteAIProviderCredential.mockResolvedValue(undefined)
   })
 
+  it('saves an exact model ID and keeps it selected when reloading settings', async () => {
+    const view = renderSettings()
+    fireEvent.change(await screen.findByLabelText('Model'), { target: { value: '__custom__' } })
+    fireEvent.change(screen.getByLabelText('Model ID'), { target: { value: '  gpt-example-new  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save AI profile' }))
+    await screen.findByText('Your AI provider and model have been updated.')
+    const selection = { provider: 'openai', model: 'gpt-example-new' }
+    expect(saveAISelection).toHaveBeenCalledWith(selection)
+
+    view.unmount()
+    getAISettings.mockResolvedValue({ ...providerSettings(), selection })
+    renderSettings()
+    expect(await screen.findByLabelText('Model ID')).toHaveValue(selection.model)
+  })
+
   it('configures Mistral independently and selects its model', async () => {
     renderSettings()
 

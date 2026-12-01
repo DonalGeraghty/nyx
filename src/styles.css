@@ -170,7 +170,7 @@ button, input, textarea, select { font: inherit; }
 .ai-provider-option small { overflow-wrap: anywhere; color: var(--muted); font-size: .75rem; line-height: 1.35; }
 
 .ai-model-field { display: grid; gap: .4rem; }
-.ai-model-field select {
+.ai-model-field :is(select, input) {
   width: 100%;
   padding: .75rem;
   border: 1px solid var(--border);
@@ -178,14 +178,15 @@ button, input, textarea, select { font: inherit; }
   color: var(--text);
   background: var(--background);
 }
-.ai-model-field select:focus { border-color: #f2f2f2; }
-.ai-model-field select:focus-visible {
+.ai-model-field :is(select, input):focus { border-color: #f2f2f2; }
+.ai-model-field :is(select, input):focus-visible {
   outline: 3px solid #f2f2f2;
   outline-offset: 2px;
 }
-.ai-model-field select:disabled { opacity: .55; cursor: not-allowed; }
+.ai-model-field :is(select, input):disabled { opacity: .55; cursor: not-allowed; }
 .ai-model-description,
 .ai-provider-guidance { margin: -.35rem 0 0; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+.ai-model-field .ai-model-description { margin: 0; }
 .ai-provider-guidance { color: #d7b677; }
 
 .ai-profile-submit {

@@ -9,6 +9,7 @@ export const API_ENDPOINTS = {
   AUTH_LOGIN: '/api/auth/login',
   AUTH_ME: '/api/auth/me',
   AUTH_DELETE_ACCOUNT: '/api/auth/account',
+  AUTH_EXPORT_ACCOUNT: '/api/auth/account/export',
   AI_SETTINGS: '/api/user/ai-settings',
   AI_CREDENTIALS: '/api/user/ai-credentials',
   NUTRITION_ANALYZE: '/api/nutrition/analyze',
