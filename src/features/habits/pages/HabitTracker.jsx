@@ -97,6 +97,10 @@ export default function HabitTracker({ page, store, onPage }) {
   }
 
   const filtered = state.habits.filter((habit) => matches(habit, filter))
+  const calendarHabits = filtered.filter((habit) => !selectedHabit || habit.id === selectedHabit)
+  const dayHabits = page === 'calendar' ? calendarHabits.filter((habit) =>
+    isDue(habit, selectedDate) || checkins[checkinKey(habit.id, selectedDate)]
+  ) : []
   const due = filtered.filter((habit) => isDue(habit, today))
   const completeCount = due.filter((habit) => checkins[checkinKey(habit.id, today)]?.completed).length
   const groups = [...state.groups, { id: null, name: 'Anytime' }]
@@ -144,15 +148,59 @@ export default function HabitTracker({ page, store, onPage }) {
         {selectedHabit && state.habits.some((habit) => habit.id === selectedHabit) && <div className="habit-stats">{[['Current streak', state.stats[selectedHabit]?.current || 0], ['Best streak', state.stats[selectedHabit]?.best || 0], ['Last 30 days', `${state.stats[selectedHabit]?.rate || 0}%`]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>}
         <div className="habit-calendar-layout"><section className="habit-calendar"><div className="habit-calendar-heading"><button type="button" className="text-button" aria-label="Previous month" onClick={() => { const next = monthShift(month, -1); setMonth(next); setSelectedDate(`${next}-01`) }}>←</button><h2>{new Date(`${month}-01T12:00:00Z`).toLocaleDateString('en-IE', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2><button className="text-button" type="button" aria-label="Next month" onClick={() => { const next = monthShift(month, 1); setMonth(next); setSelectedDate(`${next}-01`) }}>→</button></div>
           <div className="habit-calendar-grid">{WEEKDAYS.map((day) => <span className="habit-calendar-weekday" key={day}>{day.slice(0, 1)}</span>)}{dates.map((date) => {
-            const habits = filtered.filter((habit) => (!selectedHabit || habit.id === selectedHabit) && isDue(habit, date)), complete = habits.filter((habit) => checkins[checkinKey(habit.id, date)]?.completed).length
-            const status = calendarLoading || calendarError ? 'Loading' : !habits.length ? 'Unscheduled' : complete === habits.length ? 'Complete' : date < today ? (complete ? 'Partial' : 'Missed') : date === today ? 'Pending' : 'Upcoming'
-            return <button type="button" key={date} aria-label={`${date}, ${status}${habits.length ? `, ${complete} of ${habits.length} complete` : ''}`} aria-pressed={selectedDate === date} className={`habit-calendar-day ${date.slice(0, 7) !== month ? 'is-outside' : ''} ${date === today ? 'is-today' : ''} ${status === 'Complete' ? 'is-done' : ''}`} onClick={() => setSelectedDate(date)}><span>{Number(date.slice(8))}</span><small>{calendarLoading || calendarError ? '—' : habits.length ? `${complete}/${habits.length}` : '·'}</small></button>
-          })}</div><p className="habit-help">{calendarLoading ? 'Loading check-ins…' : calendarError || 'Completed / scheduled · Select a day to see details.'}</p></section>
-          <section className="habit-day-detail"><p className="eyebrow">{selectedDate}</p><h2>{selectedDate > today ? 'Coming up.' : selectedDate === today ? 'Today’s record.' : 'Your record.'}</h2>
-            {!calendarLoading && !calendarError && <>{filtered.filter((habit) => (!selectedHabit || habit.id === selectedHabit) && (isDue(habit, selectedDate) || checkins[checkinKey(habit.id, selectedDate)])).map((habit) => {
-              const entry = checkins[checkinKey(habit.id, selectedDate)], dueOnDate = isDue(habit, selectedDate)
-              return <article key={habit.id} className="habit-day-row"><div><span style={{ color: habit.colour }}><Icon name={entry?.completed ? 'check' : habit.icon} size={20} /></span><h3>{habit.name}</h3><span>{entry?.completed ? 'Complete' : !dueOnDate ? 'Unscheduled' : selectedDate < today ? 'Missed' : selectedDate === today ? 'Pending' : 'Upcoming'}</span></div>{selectedDate <= today && <><button type="button" className="text-button" disabled={busy || (!dueOnDate && !entry?.completed)} onClick={() => run(() => saveCheckin(habit, selectedDate, !entry?.completed))}>{entry?.completed ? 'Undo completion' : 'Mark complete'}</button><CheckinNote key={`${habit.id}-${selectedDate}-${entry?.note || ''}`} habit={habit} date={selectedDate} checkin={entry} busy={busy} save={saveCheckin} /></>}</article>
-            })}{!filtered.some((habit) => (!selectedHabit || habit.id === selectedHabit) && isDue(habit, selectedDate)) && <p className="habit-help">No habits scheduled.</p>}</>}
+            const habits = calendarHabits.filter((habit) => isDue(habit, date))
+            const complete = habits.filter((habit) => checkins[checkinKey(habit.id, date)]?.completed).length
+            const checkinsReady = !calendarLoading && !calendarError
+            const completion = checkinsReady && habits.length ? complete / habits.length : 0
+            const status = calendarLoading ? 'Loading' : calendarError ? 'Check-ins unavailable' : !habits.length ? 'Unscheduled' : complete === habits.length ? 'Complete' : date < today ? (complete ? 'Partial' : 'Missed') : date === today ? 'Incomplete' : 'Upcoming'
+            const count = checkinsReady && habits.length ? `, ${complete} of ${habits.length} complete` : ''
+            return (
+              <button
+                type="button"
+                key={date}
+                aria-label={`${date}, ${status}${count}`}
+                aria-pressed={selectedDate === date}
+                className={`habit-calendar-day ${date.slice(0, 7) !== month ? 'is-outside' : ''} ${date === today ? 'is-today' : ''}`}
+                style={{ '--habit-day-completion': `${completion * 100}%` }}
+                onClick={() => setSelectedDate(date)}
+              >
+                <span>{Number(date.slice(8))}</span>
+                <small>{!checkinsReady ? '—' : habits.length ? `${complete}/${habits.length}` : '·'}</small>
+              </button>
+            )
+          })}</div><p className="habit-help">{calendarLoading ? 'Loading check-ins…' : calendarError || 'Completed / scheduled · Greener days have more completed habits.'}</p></section>
+          <section className="habit-day-detail">
+            <p className="eyebrow">{selectedDate}</p>
+            <h2>{selectedDate > today ? 'Coming up.' : selectedDate === today ? 'Today’s habits.' : 'Your record.'}</h2>
+            {!calendarLoading && !calendarError && (
+              dayHabits.length ? dayHabits.map((habit) => {
+                const entry = checkins[checkinKey(habit.id, selectedDate)]
+                const isPast = selectedDate < today
+                const dueOnDate = isDue(habit, selectedDate)
+                const complete = Boolean(entry?.completed)
+                const status = complete ? 'Complete' : !dueOnDate ? 'Unscheduled' : isPast ? 'Missed' : selectedDate === today ? 'Incomplete' : 'Upcoming'
+                return (
+                  <article key={habit.id} className="habit-day-row">
+                    <div>
+                      <span style={{ color: habit.colour }}><Icon name={complete ? 'check' : habit.icon} size={20} /></span>
+                      <h3>{habit.name}</h3>
+                      {isPast && dueOnDate ? (
+                        <button
+                          type="button"
+                          className="habit-day-status habit-day-status-button"
+                          aria-label={`${status}: ${habit.name}. Mark ${complete ? 'missed' : 'complete'}`}
+                          aria-disabled={busy}
+                          onClick={() => { if (!busy) run(() => saveCheckin(habit, selectedDate, !complete)) }}
+                        >
+                          {status}
+                        </button>
+                      ) : <span className="habit-day-status">{status}</span>}
+                    </div>
+                    {isPast && entry?.note && <p className="habit-day-note">{entry.note}</p>}
+                  </article>
+                )
+              }) : <p className="habit-help">No habits scheduled.</p>
+            )}
           </section></div></>}
     </>}
     {editor && <HabitDialog label={editor.id ? 'Edit habit' : 'Create habit'} busy={busy} onClose={() => setEditor(null)}><HabitEditor key={editor.id || 'new'} habit={editor} categories={state.categories} groups={state.groups} today={today} busy={busy} onSave={saveHabit} onClose={() => setEditor(null)} /></HabitDialog>}
