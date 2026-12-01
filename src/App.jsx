@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
+import { ChartNoAxesCombined, ListChecks, UserRound, Utensils } from 'lucide-react'
 import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import AmbientBackground from './components/AmbientBackground'
 import LoginSplash from './pages/LoginSplash'
@@ -18,9 +19,9 @@ const AskPage = lazy(() => import('./features/finance/pages/AskPage'))
 const InstructionsPage = lazy(() => import('./features/finance/pages/InstructionsPage'))
 
 const areas = [
-  { path: '/habits', label: 'Habits', pages: [['', 'Today'], ['/manage', 'Manage'], ['/calendar', 'Calendar']] },
-  { path: '/nutrition', label: 'Nutrition', pages: [['', 'Food log'], ['/data', 'Data'], ['/charts', 'Charts']] },
-  { path: '/finance', label: 'Finance', pages: [['', 'Dashboard'], ['/ledger', 'Ledger'], ['/rules', 'Rules'], ['/ask', 'Ask'], ['/guide', 'Guide']] },
+  { path: '/habits', label: 'Habits', icon: ListChecks, pages: [['', 'Today'], ['/manage', 'Manage'], ['/calendar', 'Calendar']] },
+  { path: '/nutrition', label: 'Nutrition', icon: Utensils, pages: [['', 'Food log'], ['/data', 'Data'], ['/charts', 'Charts']] },
+  { path: '/finance', label: 'Finance', icon: ChartNoAxesCombined, pages: [['', 'Dashboard'], ['/ledger', 'Ledger'], ['/rules', 'Rules'], ['/ask', 'Ask'], ['/guide', 'Guide']] },
 ]
 
 const legacyRoutes = {
@@ -67,12 +68,22 @@ function AppNavigation({ accountId }) {
   return <header className="workspace-header">
     <div className="workspace-header-main">
       <NavLink className="workspace-brand" to="/" aria-label="Nyx home">
-        <img src="/icons/nyx-192.png" alt="" width="34" height="34" />
+        <img src="/icons/nyx-192.png" alt="" width="32" height="32" />
         <span>Nyx</span>
       </NavLink>
       <nav className="workspace-areas" aria-label="Primary navigation">
-        {areas.map(({ path, label }) => <NavLink key={path} to={path}>{label}</NavLink>)}
-        <NavLink to="/account">Account</NavLink>
+        <div className="workspace-switcher">
+          {areas.map(({ path, label, icon: Icon }) => (
+            <NavLink key={path} to={path}>
+              <Icon size={16} strokeWidth={1.7} aria-hidden="true" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+        </div>
+        <NavLink className="workspace-account" to="/account" aria-label="Account">
+          <UserRound size={17} strokeWidth={1.7} aria-hidden="true" />
+          <span>Account</span>
+        </NavLink>
       </nav>
     </div>
     {area && <nav className="workspace-pages" aria-label={area.label + ' navigation'}>
