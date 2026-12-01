@@ -5,7 +5,7 @@ import { downloadText } from '../lib/download.js'
 import './RulesPage.css'
 import {
   RULE_ACTIONS, RULE_FIELDS, RULE_OPERATORS, RULE_SCOPES, RULE_STATUSES, RULE_TYPES,
-  commitRulesImport, createFinanceRule, deleteAllFinanceRules, deleteFinanceRule, exportRulesCsv,
+  ruleExecutionLabel, commitRulesImport, createFinanceRule, deleteAllFinanceRules, deleteFinanceRule, exportRulesCsv,
   exportRulesJson, listFinanceRules, listRuleHistory, previewRulesImport, restoreRuleVersion,
   updateFinanceRule,
 } from '../services/financeRules.js'
@@ -26,7 +26,7 @@ function ruleToForm(rule) {
 }
 
 function optionLabel(value) {
-  const labels = { janus: 'Janus · executable', chatgpt_workflow: 'ChatGPT · reference',
+  const labels = { janus: 'Janus', chatgpt_workflow: 'ChatGPT · reference',
     gt: 'Greater than', gte: 'At least', lt: 'Less than', lte: 'At most', '*': 'Any field' }
   const text = String(value).replaceAll('_', ' ')
   return labels[value] || text.charAt(0).toUpperCase() + text.slice(1)
@@ -244,7 +244,7 @@ export default function RulesPage() {
       <section className="page-hero rules-hero">
         <p className="eyebrow">Finance &middot; rule set v{ruleSetVersion}</p>
         <h1>Rules.</h1>
-        <p>Decide how transactions are classified and counted. Manage individual rules or bring in your existing CSV.</p>
+        <p>Manage executable transaction rules and reference policies. Only active Janus row rules can directly change interpreted transactions.</p>
       </section>
 
       <section className="app-panel rules-panel" aria-label="Rule controls" aria-busy={loading}>
@@ -277,7 +277,7 @@ export default function RulesPage() {
           </select></label>
           <label>Scope filter<select value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value)}>
             <option value="">All scopes</option>
-            {RULE_SCOPES.map((scope) => <option key={scope} value={scope}>{scope === 'janus' ? 'Janus · executable' : 'ChatGPT · reference'}</option>)}
+            {RULE_SCOPES.map((scope) => <option key={scope} value={scope}>{scope === 'janus' ? 'Janus' : 'ChatGPT · reference'}</option>)}
           </select></label>
         </div>
         {error && <p className="settings-message is-error" role="alert">{error.message}{error.code === 'finance_not_connected' && <> <Link to="/finance/sheets">Connect your workbook in Sheets.</Link></>}</p>}
@@ -333,7 +333,7 @@ export default function RulesPage() {
             <tbody>
               {visible.map((rule) => (
                 <tr key={rule.rule_id} className={rule.status === 'deleted' ? 'is-deleted' : ''}>
-                  <td className="rules-name"><strong>{rule.name}</strong><span className="rules-rule-id">{rule.rule_id}</span><small>{rule.scope === 'janus' ? 'Janus' : 'ChatGPT reference'} · revision {rule.revision}</small>{rule.review_reason && <p className="rules-review-reason">{rule.review_reason}</p>}</td>
+                  <td className="rules-name"><strong>{rule.name}</strong><span className="rules-rule-id">{rule.rule_id}</span><small>{ruleExecutionLabel(rule)} · revision {rule.revision}</small>{rule.review_reason && <p className="rules-review-reason">{rule.review_reason}</p>}</td>
                   <td className="rules-expression" data-label="When">{optionLabel(rule.field)} {optionLabel(rule.operator).toLowerCase()} {rule.value}</td>
                   <td className="rules-expression" data-label="Then">{optionLabel(rule.action)}{rule.action_value ? `: ${rule.action_value}` : ''}</td>
                   <td className="rules-priority" data-label="Priority">{rule.priority}</td>
