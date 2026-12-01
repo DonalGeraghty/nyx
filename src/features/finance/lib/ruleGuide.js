@@ -28,7 +28,7 @@ ${RULE_CSV_HEADER}
 Use ordinary CSV escaping: quote cells containing commas, newlines or double quotes; double embedded double quotes. Each row has 13 cells. Do not wrap CSV contents in Markdown. If a requirement cannot be represented, explain the limitation and ask for clarification instead of inventing a rule.
 
 rule_id: unique, stable, 1–64 characters using letters, digits, underscores or hyphens. Keep existing IDs when revising existing rules; do not reuse an ID for a different purpose.
-scope: ${RULE_SCOPES.join(' | ')}. Use janus for executable row rules. chatgpt_workflow is reference only.
+scope: ${RULE_SCOPES.join(' | ')}. Use janus for executable row rules and Janus reference policies. chatgpt_workflow is reference only. The action, not scope alone, determines whether a rule can execute.
 name: non-empty, at most 120 characters.
 type (rule kind): ${RULE_TYPES.join(' | ')}. This is different from the transaction's Type field.
 field: ${RULE_FIELDS.join(' | ')}.
@@ -43,14 +43,14 @@ set_category: action_value is the category name (non-empty, at most 500 characte
 classify: action_value is Income, Expense, Refund or Transfer, optionally followed by :Category, e.g. Expense:Household.
 exclude: use action_value budget_cashflow to exclude the row from adjusted cash-flow totals without deleting it.
 flag: use action_value review; marks the row for review without excluding it.
-allocate: only action_value unfunded_portion_only, for an evidenced covered_sinking_bill with an eligible fund purpose.
-reverse: only action_value previously_recognised_expense, for an evidenced sinking_release; the reversal is capped by the recognised balance. It does not blindly flip an amount's sign.
+allocate: only action_value unfunded_portion_only, for an explicitly evidenced gross covered_sinking_bill with an eligible fund purpose. Never discount an already allocated source expense again.
+reverse: only action_value previously_recognised_expense, for an explicitly evidenced sinking_release or sinking_unused_refund; the reversal is capped by observed recognised contributions. Keep a positive source Refund already recognised by the ledger, and flag uncertain recognition history.
 Prefer simple source fields such as merchant, description, type and category. event_type, fund_purpose and recognition_status are derived/evidence-dependent; do not assume they exist in the source Sheet or fabricate their values.
 
 EXECUTION AND LIMITS
 Rules match the original interpreted row, not the output of other rules: no chained predicates. The first matching rule per independent effect wins: accounting (classify/exclude/allocate/reverse), category override (set_category), and review (flag). An explicit set_category overrides a classification's fallback category. Conflicting assignments to the same effect, condition and priority may be held for review on CSV import.
-Sheet inclusion must be YES to count. Rules cannot override invalid, duplicate, failed or reverted safeguards. Do not invent historical fund recognition or receipt allocations. A review flag alone does not remove a transaction from totals.
-Other allowlisted actions, including allow/include and reporting/workflow policies, are reference policies rather than arbitrary executable code. Do not use them as a workaround for unsupported calculations. Janus rejects invalid JSON action values and holds unsupported CSV rows for review.
+Sheet inclusion must be YES to count. Rules cannot override invalid, duplicate, failed or reverted safeguards. Do not invent historical fund recognition or receipt allocations. Preserve the existing source category and signed amount for inferred, already recognised sinking contributions and refunds. Inferred transfers and ambiguous bill allocations require ledger reconciliation; the recognised balance is provisional, not the bank balance. A review flag alone does not remove a transaction from totals.
+Other allowlisted actions, including allow/include and reporting/workflow policies, are reference policies rather than arbitrary executable code. Do not use them as a workaround for unsupported calculations. Never emit apply_rules or retain; use the supported reference policy allow or no_automatic_reclassification to describe their intent when appropriate. The policy does not itself execute a calculation. Janus rejects invalid JSON action values and holds unsupported CSV rows for review.
 
 HUMAN HANDOFF
 Explain what the proposed rules change and what they cannot do. Have me import the CSV in Rules, inspect create/update/held/conflict counts, commit it, review each suggestion, and activate only agreed rules. Check affected Ledger rows, their applied rule/review/exclusion reasons and Dashboard totals. Rule edits apply without another Sheet import. Export the current rule set before major changes; History can restore a previous version.

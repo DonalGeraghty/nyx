@@ -8,6 +8,14 @@ export const RULE_TYPES = ['accounting', 'reporting', 'workflow', 'categorisatio
 export const RULE_FIELDS = ['transaction_id', 'date', 'month', 'account', 'description', 'merchant', 'amount_eur', 'fee_eur', 'type', 'category', 'spending_class', 'review_status', 'include_provisional_totals', 'fund_purpose', 'recognition_status', 'asset_type', 'receipt_group_id', 'event_type', '*']
 export const RULE_OPERATORS = ['always', 'equals', 'not_equals', 'in', 'not_in', 'contains', 'gt', 'gte', 'lt', 'lte']
 export const RULE_ACTIONS = ['classify', 'exclude', 'include', 'flag', 'set_category', 'allocate', 'reverse', 'allow', 'read_combined_only', 'use_eur', 'use_dublin', 'sum_eligible_signed', 'avoid_double_fee', 'monthly_net_waterfall', 'calendar_month_filters', 'label_provisional', 'assets_minus_liabilities', 'no_double_payroll', 'explicit_ratio', 'require_valid_budget', 'count_once', 'preserve_vocabulary', 'show_snapshot_age', 'same_financial_services', 'no_ledger_writes', 'exact_money', 'distinguish_returns', 'no_automatic_reclassification', 'preserve_raw', 'match_before_add', 'verify_group_total', 'five_exports', 'flag_gap', 'check_coverage', 'match_multiset', 'match_bank_id', 'match_economic_event', 'match_counterparties', 'reconcile_anchors', 'disclose_exceptions', 'readback', 'restrict_changes', 'backup_before_restructure', 'flag_known_limits', 'require_evidence']
+// Keep in sync with Janus core/finance/rule_engine.py. Policies may be stored
+// but are not executable row rules.
+export const EXECUTABLE_RULE_ACTIONS = ['classify', 'exclude', 'flag', 'set_category', 'allocate', 'reverse']
+export function ruleExecutionLabel(rule) {
+  if (!RULE_ACTIONS.includes(rule.action)) return 'Unsupported action'
+  if (rule.scope === 'chatgpt_workflow') return 'ChatGPT reference'
+  return EXECUTABLE_RULE_ACTIONS.includes(rule.action) ? 'Janus · row rule' : 'Janus · reference policy'
+}
 export const RULE_STATUSES = ['active', 'review', 'disabled']
 
 export function listFinanceRules({ includeDeleted = false, scope, status, signal } = {}) {

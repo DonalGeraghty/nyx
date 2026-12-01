@@ -5,7 +5,7 @@ import { downloadText } from '../lib/download.js'
 import './RulesPage.css'
 import {
   RULE_ACTIONS, RULE_FIELDS, RULE_OPERATORS, RULE_SCOPES, RULE_STATUSES, RULE_TYPES,
-  commitRulesImport, createFinanceRule, deleteAllFinanceRules, deleteFinanceRule, exportRulesCsv,
+  ruleExecutionLabel, commitRulesImport, createFinanceRule, deleteAllFinanceRules, deleteFinanceRule, exportRulesCsv,
   exportRulesJson, listFinanceRules, listRuleHistory, previewRulesImport, restoreRuleVersion,
   updateFinanceRule,
 } from '../services/financeRules.js'
@@ -26,7 +26,7 @@ function ruleToForm(rule) {
 }
 
 function optionLabel(value) {
-  const labels = { janus: 'Janus · executable', chatgpt_workflow: 'ChatGPT · reference',
+  const labels = { janus: 'Janus', chatgpt_workflow: 'ChatGPT · reference',
     gt: 'Greater than', gte: 'At least', lt: 'Less than', lte: 'At most', '*': 'Any field' }
   const text = String(value).replaceAll('_', ' ')
   return labels[value] || text.charAt(0).toUpperCase() + text.slice(1)
@@ -244,7 +244,7 @@ export default function RulesPage() {
       <section className="page-hero rules-hero">
         <p className="eyebrow">Finance &middot; rule set v{ruleSetVersion}</p>
         <h1>Rules.</h1>
-        <p>Decide how transactions are classified and counted. Manage individual rules or bring in your existing CSV.</p>
+        <p>Manage executable transaction rules and reference policies. Only active Janus row rules can directly change interpreted transactions.</p>
       </section>
 
       <section className="app-panel rules-panel" aria-label="Rule controls" aria-busy={loading}>
@@ -277,7 +277,7 @@ export default function RulesPage() {
           </select></label>
           <label>Scope filter<select value={scopeFilter} onChange={(event) => setScopeFilter(event.target.value)}>
             <option value="">All scopes</option>
-            {RULE_SCOPES.map((scope) => <option key={scope} value={scope}>{scope === 'janus' ? 'Janus · executable' : 'ChatGPT · reference'}</option>)}
+            {RULE_SCOPES.map((scope) => <option key={scope} value={scope}>{scope === 'janus' ? 'Janus' : 'ChatGPT · reference'}</option>)}
           </select></label>
         </div>
         {error && <p className="settings-message is-error" role="alert">{error.message}{error.code === 'finance_not_connected' && <> <Link to="/finance/sheets">Connect your workbook in Sheets.</Link></>}</p>}
@@ -287,6 +287,7 @@ export default function RulesPage() {
           <div className="rules-import-summary" aria-label="CSV import preview">
             <p className="settings-kicker">Preview of {importName}</p>
             <p>{preview.changes.length} row(s): {preview.changes.filter((c) => c.change === 'create').length} to create, {preview.changes.filter((c) => c.change === 'update').length} to update, {preview.changes.filter((c) => c.change === 'unchanged').length} unchanged. {preview.held.length} held for review. {preview.conflicts.length} conflict group(s). New rule-set version would be {preview.would_be_version}.</p>
+            {preview.held.length > 0 && <p>Held rules are imported for review, not activated. Correct unsupported actions before enabling them.</p>}
             {preview.held.length > 0 && <ul>{preview.held.map((item) => <li key={item.rule_id}>{item.rule_id}: {item.reason}</li>)}</ul>}
             {preview.conflicts.length > 0 && <ul>{preview.conflicts.map((conflict) => <li key={conflict.rule_ids.join(',')}>Conflict on {conflict.field} {conflict.operator} {conflict.value}: {conflict.rule_ids.join(', ')}</li>)}</ul>}
             {previewChanged && <p role="status">The rule set has changed since this preview. Review the saved CSV again before importing.</p>}
@@ -333,14 +334,14 @@ export default function RulesPage() {
             <tbody>
               {visible.map((rule) => (
                 <tr key={rule.rule_id} className={rule.status === 'deleted' ? 'is-deleted' : ''}>
-                  <td className="rules-name"><strong>{rule.name}</strong><span className="rules-rule-id">{rule.rule_id}</span><small>{rule.scope === 'janus' ? 'Janus' : 'ChatGPT reference'} · revision {rule.revision}</small>{rule.review_reason && <p className="rules-review-reason">{rule.review_reason}</p>}</td>
+                  <td className="rules-name"><strong>{rule.name}</strong><span className="rules-rule-id">{rule.rule_id}</span><small>{ruleExecutionLabel(rule)} · revision {rule.revision}</small>{rule.review_reason && <p className="rules-review-reason">{rule.review_reason}</p>}</td>
                   <td className="rules-expression" data-label="When">{optionLabel(rule.field)} {optionLabel(rule.operator).toLowerCase()} {rule.value}</td>
                   <td className="rules-expression" data-label="Then">{optionLabel(rule.action)}{rule.action_value ? `: ${rule.action_value}` : ''}</td>
                   <td className="rules-priority" data-label="Priority">{rule.priority}</td>
                   <td><span className={`rules-badge is-${rule.status}`}>{rule.status}</span><div className="rules-row-actions">
                     <button className="secondary-button" type="button" onClick={() => startEdit(rule)} disabled={busy || rule.status === 'deleted'}>Edit</button>
                     {rule.status !== 'deleted' && (
-                      <button className="secondary-button" type="button" onClick={() => toggleStatus(rule)} disabled={busy}>{rule.status === 'active' ? 'Disable' : 'Enable'}</button>
+                      <button className="secondary-button" type="button" onClick={() => toggleStatus(rule)} disabled={busy || (rule.status !== 'active' && !RULE_ACTIONS.includes(rule.action))} title={rule.status !== 'active' && !RULE_ACTIONS.includes(rule.action) ? 'Edit the unsupported action before enabling this rule' : undefined}>{rule.status === 'active' ? 'Disable' : 'Enable'}</button>
                     )}
                     <button className="secondary-button rules-delete" type="button" onClick={() => removeRule(rule)} disabled={busy || rule.status === 'deleted'}>Delete</button>
                   </div></td>
@@ -365,7 +366,8 @@ export default function RulesPage() {
             <Select label="Field" value={form.field} onChange={setField('field')} options={RULE_FIELDS} />
             <Select label="Operator" value={form.operator} onChange={setField('operator')} options={RULE_OPERATORS} />
             <label>Value<input value={form.value} onChange={(event) => setField('value')(event.target.value)} maxLength={500} placeholder="empty for 'always'; use | for 'in'" /></label>
-            </div></fieldset><fieldset disabled={busy}><legend>03 · Apply this action</legend><div className="rule-form-grid"><Select label="Action" value={form.action} onChange={setField('action')} options={RULE_ACTIONS} />
+            </div></fieldset><fieldset disabled={busy}><legend>03 · Apply this action</legend><div className="rule-form-grid"><Select label="Action" value={form.action} onChange={setField('action')} options={RULE_ACTIONS.includes(form.action) ? RULE_ACTIONS : [form.action, ...RULE_ACTIONS]} />
+            {!RULE_ACTIONS.includes(form.action) && <p className="rules-review-reason">Replace the unsupported action with a supported action before saving.</p>}
             <label>Action value<input value={form.action_value} onChange={(event) => setField('action_value')(event.target.value)} maxLength={500} /></label>
             </div></fieldset><fieldset disabled={busy}><legend>04 · Notes & provenance</legend><div className="rule-form-grid">
             <label>Source section<input value={form.source_section} onChange={(event) => setField('source_section')(event.target.value)} maxLength={200} /></label>
