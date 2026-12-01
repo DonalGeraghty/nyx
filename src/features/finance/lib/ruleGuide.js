@@ -12,7 +12,7 @@ HOW NYX FINANCE WORKS
 Google Sheets is the source ledger. Janus reads it, applies rules and calculates reports. Nyx displays the results. Importing rules changes interpretations, not source transactions. Ask is read-only and cannot import rules, edit a Sheet or connect an account. Do not claim to have performed actions without confirmed tool access and a successful result.
 
 NYX WORKFLOW
-Account (/account): open Google Sheets, select Copy reader email, share the Sheet with that reader as Viewer, and obtain administrator approval for the workbook and the human's Janus account. Paste the Sheet link or ID in Account and select Connect and import. Wait for Import complete and the transaction count. The ledger tab is named combined data, with this header:
+Finance > Sheets (/finance/sheets): select Copy reader email, share the Sheet with that reader as Viewer, and obtain administrator approval for the workbook and the human's Janus account. Paste the Sheet link or ID in Sheets and select Connect and import. Wait for Import complete and the transaction count. The ledger tab is named combined data, with this header:
 ${SHEET_HEADER}
 Amounts are signed EUR; only Include provisional totals = YES is eligible. Native Sheet dates or YYYY-MM-DD are accepted. Keep stable transaction IDs and preserve source evidence.
 Rules (/finance/rules): choose Import CSV, inspect the preview for new, updated, unchanged, held, and conflicting rows, then select Commit import. Activate only human-agreed rules.
@@ -20,7 +20,7 @@ Ledger (/finance/ledger): inspect source amounts, interpreted amounts, applied r
 Dashboard (/finance): choose a whole-month period and select a month to inspect its category breakdown.
 Ask (/finance/ask): ask read-only questions using the human's saved provider and model. Verify the sources checked and the related Ledger rows.
 Guide (/finance/guide): open the setup guide or copy this AI rule brief.
-To set up Ask, create an API key in the provider's official console and check API access and billing. Enter the key in the matching provider card in Account. Choose the provider and model in AI profile and select Save AI profile. Keep keys out of the chat, CSV and Sheet. After changing the Sheet, choose Import latest data in Account. Rules apply to the existing import.
+To set up Ask, create an API key in the provider's official console and check API access and billing. Enter the key in the matching provider card in Account. Choose the provider and model in AI profile and select Save AI profile. Keep keys out of the chat, CSV and Sheet. After changing the Sheet, choose Import latest data in Sheets. Rules apply to the existing import.
 
 CSV CONTRACT
 Return a UTF-8 CSV file with exactly these columns in this order. Keep the file comfortably below 256 KiB so it fits in the import request.

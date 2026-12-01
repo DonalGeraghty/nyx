@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../../App.jsx'
 import * as finance from './services/finance.js'
+import { getFinanceConnection } from './services/financeConnection.js'
 import * as rulesApi from './services/financeRules.js'
 
 const { auth } = vi.hoisted(() => ({ auth: { user: { accountId: 'one' }, loading: false } }))
@@ -13,6 +14,7 @@ vi.mock('../../context/AuthContext.jsx', () => ({
 }))
 vi.mock('../../pages/AccountPage.jsx', () => ({ default: () => <p>Account settings</p> }))
 vi.mock('./services/finance.js', async (original) => ({ ...await original(), financeChat: vi.fn(), getSummary: vi.fn(), getCashflow: vi.fn(), getSyncStatus: vi.fn(), getCashflowBreakdown: vi.fn(), getTransactions: vi.fn() }))
+vi.mock('./services/financeConnection.js', async (original) => ({ ...await original(), getFinanceConnection: vi.fn() }))
 vi.mock('./services/financeRules.js', async (original) => ({ ...await original(), listFinanceRules: vi.fn(), updateFinanceRule: vi.fn(), previewRulesImport: vi.fn(), commitRulesImport: vi.fn() }))
 const META = { snapshot_id: 'snapshot-one', rule_set_version: 1, fetched_at: '2026-11-25T10:00:00Z', provider: 'openai', model: 'example', coverage: { months: ['2026-10', '2026-11'] }, warnings: [] }
 const RULE = { rule_id: 'A1', name: 'Food', revision: 1, scope: 'janus', type: 'accounting', field: 'merchant', operator: 'equals', value: 'Shop', action: 'exclude', action_value: '', priority: 100, status: 'active' }
@@ -33,12 +35,24 @@ beforeEach(() => {
   finance.getSummary.mockResolvedValue({ meta: META, summary: { adjusted_totals: { net: '200.00' }, period: { start: '2026-10', end: '2026-11' }, gaps: [] } })
   finance.getCashflow.mockResolvedValue({ meta: META, cashflow: [{ month: '2026-10', net: '-100.00' }, { month: '2026-11', net: '300.00' }] })
   finance.getSyncStatus.mockResolvedValue({ sync: { snapshot_id: META.snapshot_id } })
+  getFinanceConnection.mockResolvedValue({ connection: { connected: false } })
   finance.getCashflowBreakdown.mockResolvedValue({ meta: META, cashflow: [{ month: '2026-10', items: [{ type: 'Expense', category: 'Food', amount_eur: '-100.00' }] }] })
   finance.getTransactions.mockImplementation(async ({ offset }) => ({ meta: META, total: 100, transactions: [{ row: offset, transaction_id: `T-${offset}`, description: 'Payment', derived: {} }] }))
   rulesApi.listFinanceRules.mockResolvedValue({ rules: [RULE], rule_set_version: 1 })
   rulesApi.updateFinanceRule.mockResolvedValue({})
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
+
+it('puts Ask first and opens the Sheets connection from Finance', async () => {
+  const user = userEvent.setup()
+  open()
+  const financeLinks = within(screen.getByRole('navigation', { name: 'Finance navigation' })).getAllByRole('link')
+  expect(financeLinks[0]).toHaveAccessibleName('Ask')
+  await user.click(nav('Sheets'))
+  expect(await screen.findByRole('heading', { name: 'Google Sheets' })).toBeVisible()
+  expect(nav('Sheets')).toHaveAttribute('aria-current', 'page')
+  expect(getFinanceConnection).toHaveBeenCalledOnce()
+})
 
 it('retains a conversation and unfinished question across tab changes', async () => {
   const user = userEvent.setup()

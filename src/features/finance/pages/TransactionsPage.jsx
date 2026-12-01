@@ -1,6 +1,6 @@
 import { useTabState, useTabScroll } from '../context/TabSessionContext.jsx'
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import PeriodPicker from '../components/PeriodPicker.jsx'
 import { getTransactions } from '../services/finance.js'
 import { eur, monthLabel } from '../lib/finance.js'
@@ -27,18 +27,20 @@ export default function TransactionsPage() {
   const limit = 50
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(null)
 
   useTabScroll(`ledger${location.search}`, !loading)
   const load = useCallback(async (signal) => {
     setLoading(true)
-    setError('')
+    setError(null)
     try {
       const result = await getTransactions(
         { period, start, end, month, type, category, merchant, search, sort, order, limit, offset }, signal)
       if (!signal.aborted) setData(result)
     } catch (requestError) {
-      if (!signal.aborted && requestError.name !== 'AbortError') setError(requestError.message || 'Could not load transactions')
+      if (!signal.aborted && requestError.name !== 'AbortError') {
+        setError({ message: requestError.message || 'Could not load transactions', code: requestError.code })
+      }
     } finally {
       if (!signal.aborted) setLoading(false)
     }
@@ -89,7 +91,12 @@ export default function TransactionsPage() {
             </select>
           </label>
         </div>
-        {error && <p className="settings-message is-error" role="alert">{error}</p>}
+        {error && (
+          <p className="settings-message is-error" role="alert">
+            {error.message}
+            {['finance_not_connected', 'sync_required'].includes(error.code) && <> <Link to="/finance/sheets">Open Sheets</Link></>}
+          </p>
+        )}
         {loading ? <p role="status">Loading transactions…</p> : !error && data && (
           <>
             <div className="finance-table-scroll" data-tab-scroll="ledger" role="region" aria-label="Ledger transactions, scroll horizontally for more columns" tabIndex={0}><table className="finance-table">

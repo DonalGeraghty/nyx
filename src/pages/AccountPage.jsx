@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import AISettings from '../components/AISettings'
 import { useAuth } from '../context/AuthContext'
-import FinanceConnectionSettings from '../features/finance/components/FinanceConnectionSettings'
 import HabitsSettings from '../features/habits/HabitsSettings'
 
 function AccountPage() {
@@ -50,7 +49,6 @@ function AccountPage() {
         <AISettings />
         <div className="account-integrations">
           <HabitsSettings />
-          {!user?.isDemo && <div className="feature-finance"><FinanceConnectionSettings /></div>}
         </div>
 
         {!demo && (

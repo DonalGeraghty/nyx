@@ -37,11 +37,6 @@ export async function analyzeMeal(message) {
   return data.analysis
 }
 
-export function isNetworkError(error) {
-  return error instanceof TypeError
-    || (!error?.status && error?.name !== 'AbortError')
-}
-
 export async function logMeal(
   items,
   sourceMessage,

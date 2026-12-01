@@ -10,7 +10,7 @@ vi.mock('../services/financeRules.js', async (original) => {
   return {
     ...module,
     listFinanceRules: vi.fn(), updateFinanceRule: vi.fn(),
-    deleteFinanceRule: vi.fn(), previewRulesImport: vi.fn(), commitRulesImport: vi.fn(),
+    deleteAllFinanceRules: vi.fn(), deleteFinanceRule: vi.fn(), previewRulesImport: vi.fn(), commitRulesImport: vi.fn(),
     listRuleHistory: vi.fn(), restoreRuleVersion: vi.fn(),
   }
 })
@@ -37,7 +37,7 @@ describe('Rules page', () => {
     HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
     rulesApi.listFinanceRules.mockResolvedValue(listResponse())
   })
-  afterEach(() => cleanup())
+  afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
   it('edits a rule with its current revision and deletes after confirmation', async () => {
     const user = userEvent.setup()
@@ -70,6 +70,30 @@ describe('Rules page', () => {
     await user.click(screen.getByRole('button', { name: 'Commit import' }))
     await waitFor(() => expect(rulesApi.commitRulesImport).toHaveBeenCalledWith(expect.stringContaining('A01')))
     await waitFor(() => expect(rulesApi.listFinanceRules).toHaveBeenCalledTimes(2))
+  })
+
+  it('confirms bulk deletion for every current rule, including rules hidden by filters', async () => {
+    const user = userEvent.setup()
+    const other = { ...RULE, rule_id: 'B02', name: 'Other rule', status: 'disabled' }
+    rulesApi.listFinanceRules
+      .mockResolvedValueOnce(listResponse([RULE, other], 4))
+      .mockResolvedValue(listResponse([RULE, other].map((rule) => ({ ...rule, status: 'deleted' })), 5))
+    rulesApi.deleteAllFinanceRules.mockResolvedValue({ deleted_count: 2, rule_set_version: 5 })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+
+    await renderPage()
+    await screen.findByText('A01')
+    await user.type(screen.getByLabelText('Search'), 'A01')
+    expect(screen.queryByText('Other rule')).not.toBeInTheDocument()
+    const removeAll = screen.getByRole('button', { name: 'Delete all rules' })
+    await user.click(removeAll)
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Delete all 2 rules?'))
+    expect(rulesApi.deleteAllFinanceRules).not.toHaveBeenCalled()
+    await user.click(removeAll)
+    expect(await screen.findByText(/Deleted 2 rules/)).toBeInTheDocument()
+    expect(rulesApi.deleteAllFinanceRules).toHaveBeenCalledWith(4)
+    expect(await screen.findByRole('heading', { name: 'No rules in this set.' })).toBeInTheDocument()
+    expect(removeAll).toBeDisabled()
   })
 
   it('lists history and restores a version after confirmation', async () => {

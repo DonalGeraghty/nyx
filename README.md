@@ -6,8 +6,8 @@ Nyx brings habits, nutrition, and personal finance into one account. [Janus API]
 | --- | --- | --- |
 | Habits | `/habits`, `/habits/manage`, `/habits/calendar` | Today, habit management, streaks, and check-in history |
 | Nutrition | `/nutrition`, `/nutrition/data`, `/nutrition/charts` | Meal analysis, reviewed logging, weekly history, CSV export, and charts |
-| Finance | `/finance`, `/finance/ledger`, `/finance/rules`, `/finance/ask`, `/finance/guide` | Cash-flow dashboard, ledger, rules, read-only Ask, and workbook instructions |
-| Account | `/account` | Shared AI provider settings, habit timezone, workbook connection and import, sign-out, and account deletion |
+| Finance | `/finance/ask`, `/finance`, `/finance/ledger`, `/finance/rules`, `/finance/sheets`, `/finance/guide` | Read-only Ask, cash-flow dashboard, ledger, rules, workbook connection and import, and the Finance guide |
+| Account | `/account` | Shared AI provider settings, habit timezone, sign-out, and account deletion |
 
 The root opens the last area visited by the signed-in account on this browser and defaults to Nutrition. Private links stay on the requested route through sign-in. Legacy Nyx links for Data and Charts redirect to their new routes.
 

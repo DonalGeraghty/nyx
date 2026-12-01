@@ -74,10 +74,10 @@ export default function InstructionsPage() {
             <Chapter id="sheet" title="Connect your workbook">
               <p>Your Google Sheet is the source ledger. Janus reads it and uses the latest successful import to build reports in Nyx.</p>
               <ol>
-                <li>Open <Link to="/account">Account</Link>, find <strong>Google Sheets</strong>, and select <strong>Copy reader email</strong>.</li>
+                <li>In Finance, open <Link to="/finance/sheets">Sheets</Link> and select <strong>Copy reader email</strong>.</li>
                 <li>In Google Sheets, open <strong>Share</strong> and give that reader <strong>Viewer</strong> access.</li>
                 <li>Ask your administrator to approve the workbook for the email you use to sign in to Nyx.</li>
-                <li>Paste the spreadsheet link or ID in Account and select <strong>Connect and import</strong>. Wait for <strong>Import complete</strong> and check the transaction count.</li>
+                <li>Paste the spreadsheet link or ID and select <strong>Connect and import</strong>. Wait for <strong>Import complete</strong> and check the transaction count.</li>
               </ol>
               <p className="guide-note">Start with the workbook. Rules are optional for your first import. You only need an AI provider key for Ask.</p>
               <details>
@@ -105,6 +105,7 @@ export default function InstructionsPage() {
                 <li>For a UTF-8 CSV, choose <strong>Import CSV</strong>. Check the preview for new, updated, unchanged, held, and conflicting rows.</li>
                 <li>Select <strong>Commit import</strong>. Activate the rules after reviewing them, then check their effect in Ledger and Dashboard. Rule changes apply to the existing import.</li>
               </ol>
+              <p>Use <strong>Delete all rules</strong> to clear the whole rule set, including rules hidden by filters. You can restore the previous version from <strong>History</strong>.</p>
               <div className="guide-actions">
                 <button className="secondary-button" type="button" onClick={() => showAudience('llms')}>Open the AI rule brief</button>
                 <button className="secondary-button" type="button" onClick={() => downloadText('nyx-example-rules.csv', EXAMPLE_RULES)}>Download example CSV</button>
@@ -139,8 +140,8 @@ export default function InstructionsPage() {
             </Chapter>
 
             <Chapter id="routine" title="Troubleshoot an import">
-              <p>When the Sheet changes, open <Link to="/account">Account</Link> and choose <strong>Import latest data</strong>. If a refresh fails, Dashboard marks the saved data as stale. Check the last import time before relying on the figures.</p>
-              <p>If access is denied, verify the reader still has Viewer access and the workbook is approved for your Janus account. Then retry the import in Account.</p>
+              <p>When the workbook changes, open <Link to="/finance/sheets">Sheets</Link> and choose <strong>Import latest data</strong>. If a refresh fails, Dashboard marks the saved data as stale. Check the last import time before relying on the figures.</p>
+              <p>If access is denied, verify the reader still has Viewer access and the workbook is approved for your Janus account. Then retry the import in Sheets.</p>
               <p><strong>Disconnect</strong> clears the imported data and keeps your rules. To revoke the reader’s access in Google Sheets, remove it from the sharing settings there.</p>
             </Chapter>
           </div>

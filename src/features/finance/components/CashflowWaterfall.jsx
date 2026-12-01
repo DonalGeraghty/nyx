@@ -80,7 +80,7 @@ export default function CashflowWaterfall({ data, total, meta }) {
     try { return { steps: waterfallSteps(data, total) } }
     catch (error) { return { error: error.message } }
   }, [data, total])
-  if (!data.length) return <div className="waterfall-empty"><span aria-hidden="true">↗</span><h3>No recorded months in this period.</h3><p>Choose a different period or import your latest data in Account.</p></div>
+  if (!data.length) return <div className="waterfall-empty"><span aria-hidden="true">↗</span><h3>No recorded months in this period.</h3><p>Choose a different period or import your latest data in Sheets.</p></div>
   if (model.error) return <p className="settings-message is-error" role="alert">{model.error}</p>
   const steps = selectedMonth ? (detail?.steps || []) : model.steps
   const chartTitle = selectedMonth ? `${monthLabel(selectedMonth)} category cash flow waterfall` : 'Monthly net cash flow waterfall'
