@@ -5,6 +5,8 @@
 .feature-finance .dashboard-hero > p:last-child { max-width: 15rem; margin: 0 0 .35rem; color: #a5a198; font-size: .8rem; line-height: 1.7; }
 .feature-finance .cashflow-panel { overflow: hidden; border: 1px solid #343128; border-radius: 1.2rem; background: radial-gradient(ellipse at 45% 0%, #24221944, transparent 65%), #0d0e0c; box-shadow: 0 1.5rem 5rem #0003; }
 .feature-finance .cashflow-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.25rem; padding: 1.6rem 2rem; border-bottom: 1px solid #2b2a23; }
+.feature-finance .cashflow-panel > .finance-refresh-row { padding: .85rem 2rem; border-top: 0; gap: .75rem 1rem; }
+.feature-finance .cashflow-panel > .finance-refresh-row .finance-refresh-action { flex: 0 0 auto; margin-left: auto; }
 .feature-finance .cashflow-heading .period-picker { gap: .6rem; }
 .feature-finance .cashflow-heading .period-picker label { color: #aaa79d; font-size: .68rem; }
 .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { min-height: 2.5rem; padding-inline: .8rem; border-color: #423c2e; background: #191811; font-size: .75rem; }
@@ -64,6 +66,7 @@
   .feature-finance .dashboard-hero { grid-template-columns: 1fr; gap: .6rem; padding: 2rem .5rem 1.5rem; }
   .feature-finance .dashboard-hero > p:last-child { max-width: none; }
   .feature-finance .cashflow-heading { padding: 1.25rem; }
+  .feature-finance .cashflow-panel > .finance-refresh-row { padding: .85rem 1.25rem; }
   .feature-finance .cashflow-heading .period-picker { width: 100%; }
   .feature-finance .cashflow-heading .period-picker label { flex: 1; }
   .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { width: 100%; min-width: 0; }
@@ -82,6 +85,7 @@
   .feature-finance .waterfall-grid text, .feature-finance .waterfall-zero text { font-size: 14px; }
   .feature-finance .dashboard-hero > p:last-child { max-width: 24rem; font-size: 1rem; }
   .feature-finance .cashflow-heading { padding: 2rem 2.5rem; }
+  .feature-finance .cashflow-panel > .finance-refresh-row { padding-inline: 2.5rem; }
   .feature-finance .cashflow-total { font-size: clamp(3rem, 3vw, 5rem); }
   .feature-finance .cashflow-total-label, .feature-finance .cashflow-period, .feature-finance .cashflow-heading .period-picker label { font-size: .9rem; }
   .feature-finance .cashflow-heading .period-picker select, .feature-finance .cashflow-heading .period-picker input { font-size: 1rem; min-height: 3rem; }
