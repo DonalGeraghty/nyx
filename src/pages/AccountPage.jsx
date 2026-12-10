@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ExternalLLMNutrition from '../components/ExternalLLMNutrition'
 import AISettings from '../components/AISettings'
 import { useAuth } from '../context/AuthContext'
 import { API_ENDPOINTS, authFetch } from '../config/api'
@@ -103,6 +104,7 @@ function AccountPage() {
         )}
 
         <AISettings />
+        {!demo && <ExternalLLMNutrition key={user?.email} />}
         <div className="account-integrations">
           <HabitsSettings />
         </div>
