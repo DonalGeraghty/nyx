@@ -2,7 +2,7 @@ name: Deploy Nyx to Cloud Run
 
 on:
   push:
-    branches: [main, master, 'codex/**']
+    branches: [main, 'codex/**']
   pull_request:
   workflow_dispatch:
 
@@ -73,7 +73,7 @@ jobs:
           done
 
   deploy:
-    if: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master') }}
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     needs: check
     runs-on: ubuntu-latest
     environment: production
@@ -85,19 +85,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Require keyless deployment configuration
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          for name in WIF_PROVIDER DEPLOY_SERVICE_ACCOUNT CLOUD_RUN_SERVICE_ACCOUNT; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required deployment configuration: $name"
+              exit 1
+            fi
+          done
+
       - name: Authenticate with Google Cloud using Workload Identity Federation
-        if: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER != '' }}
         uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT || 'nyx-github-deployer@donal-geraghty-home.iam.gserviceaccount.com' }}
-          project_id: ${{ env.PROJECT_ID }}
-
-      - name: Authenticate with Google Cloud using service-account key
-        if: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER == '' }}
-        uses: google-github-actions/auth@v3
-        with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           project_id: ${{ env.PROJECT_ID }}
 
       - name: Set up Google Cloud CLI
@@ -132,11 +137,6 @@ jobs:
         env:
           IMAGE: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/${{ env.SERVICE_NAME }}
         run: |
-          runtime_args=()
-          if [[ -n "${CLOUD_RUN_SERVICE_ACCOUNT}" ]]; then
-            runtime_args+=(--service-account "${CLOUD_RUN_SERVICE_ACCOUNT}")
-          fi
-
           gcloud run deploy "${SERVICE_NAME}" \
             --image "${IMAGE}:${GITHUB_SHA}" \
             --project "${PROJECT_ID}" \
@@ -150,7 +150,7 @@ jobs:
             --max-instances 10 \
             --startup-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=0,timeoutSeconds=2,periodSeconds=5,failureThreshold=12" \
             --liveness-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=5,timeoutSeconds=2,periodSeconds=30,failureThreshold=3" \
-            "${runtime_args[@]}" \
+            --service-account "${CLOUD_RUN_SERVICE_ACCOUNT}" \
             --quiet
 
       - name: Read deployed service URL
